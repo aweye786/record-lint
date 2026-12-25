@@ -1,6 +1,7 @@
 # possible-name
 
-Default severity: off. Switch it on with `--rule possible-name`.
+Default severity: off. Switch it on with `--rule possible-name`, or with the box on the
+[browser page](https://aweye786.github.io/record-lint/).
 
 ## What it flags
 

@@ -296,7 +296,7 @@ const TIMES = [
   'Back from play Child A bit Child B.',
   'During double science Student 1 lit a match.',
   'Middle of maths Child A bit Child B.',
-  'Child A bit Child B in the dinner queue.',
+  '[v] Child A bit Child B in the dinner queue.',
   'Child A bit Child B at the end of lesson 4.',
   'Child A bit Child B in afternoon reg.',
   'Per 3 Child A bit Child B.',

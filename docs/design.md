@@ -51,16 +51,39 @@ record. **Every ambiguity is resolved towards "quoted".**
 **Which marks.** Straight and curly, single and double, guillemets, low and full-width marks. Marks are
 paired by family (single or double), not by glyph, because word processors and phone keyboards mix them.
 
-**Which way a mark faces** is decided by the characters around it, with the glyph as a tie-breaker.
+**Which way a mark faces** is decided by the characters on both sides of it. The glyph only breaks ties,
+because software often inserts the wrong curly one. `'` and `’` are both apostrophes and closing quotes,
+so single marks need the most care.
 
-**Apostrophes** are the hard part, because `'` and `’` are both apostrophes and closing quotes.
+| Before the mark  | After the mark   | Example                   | Read as                                              |
+| ---------------- | ---------------- | ------------------------- | ---------------------------------------------------- |
+| Letter or digit  | Letter or digit  | `didn't`                  | An apostrophe. A left-hand `‘` still opens.          |
+| Anything else    | Letter or digit  | `said 'go`                | Opens. After punctuation, a right-hand `’` closes.   |
+| Letter or digit  | Anything else    | `away' and`, `boys' bags` | Closes, or is an apostrophe (see below).             |
+| Space or nothing | Punctuation      | `( '...`                  | Opens. The mirror image closes.                      |
+| Punctuation      | Space or nothing | `rude.'`                  | Closes. After a bracket, dash or colon, it may open. |
 
-| Case                                                              | Example                 | Treatment                                                                    |
-| ----------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| Between two letters                                               | `didn't`                | Apostrophe.                                                                  |
-| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it before any other quote could start. |
-| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred.   |
-| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                  |
+An opening or closing single mark is then read more closely.
+
+| Kind of mark                                                               | Example                 | Treatment                                                                  |
+| -------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| Opening, before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it, stepping over quotations inside. |
+| Closing, after a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred. |
+| The same, or after a digit, with no quote open                             | `the boys' bags`, `5'`  | Apostrophe.                                                                |
+| Any other closing mark with no quote open                                  | `rude boy'`             | The opening mark is missing. The paragraph up to here is protected.        |
+
+**A closing mark that might not be one.** In `'wi' you, rude kids' and left` the mark after `wi` looks
+like the end of the speech, and the one after `kids` like a possessive. Two facts settle it. A mark with
+a letter before it and more words straight after may stand for a dropped letter. A mark followed by
+punctuation, the end of the paragraph or a word such as `and` has nothing to possess. Where both hold, the
+quotation runs on to the second mark. `'no' and was rude to the boys' friends` is left alone, because
+`friends` can be possessed. The second mark may be in the next paragraph, which covers speech such as
+`'the boys' ball.` followed by `rude kids' and left`; that case is also reported as `unmatched-quote`,
+so that a whole paragraph is not skipped in silence.
+
+**Double quotations are not cut.** Single marks are the less reliable of the two. If a pair of them ends
+part way through a double quotation, or before a double quotation that runs on into another paragraph, the
+double quotation is still read and protected to its own end.
 
 **Nesting** within one family is counted. If the nesting never balances, and no mark after a word such as
 `boys'` could be the end, the outer mark is treated as unmatched rather than guessed at. Quotes of the
@@ -69,7 +92,7 @@ other family inside a quotation are masked with the rest of it.
 **Unmatched marks** protect the side of the paragraph they face, or all of it if they face neither way,
 and raise `unmatched-quote` so that the skipped text is not silent.
 
-**Paragraphs** bound every search. A missing mark can hide one paragraph at most. Speech that runs across
+**Paragraphs** bound every search. A missing or misread mark reaches into the next paragraph at most. Speech that runs across
 two paragraphs is still covered, because each half has an unmatched mark facing the other. For single
 marks this needs one more step: after a paragraph that leaves a single quotation open, a mark that would
 otherwise pass for an apostrophe (`kids'`, `9'`) is read as the closing mark in the next paragraph.
@@ -82,6 +105,29 @@ against quadratic behaviour.
 records and require that no speech is exposed. The same guarantee cannot be given for single marks,
 because a lone one can be an apostrophe.
 
+### Measured
+
+`bench/quotes.mjs` builds 5,000 invented records for each row, with known speech and known writer's words,
+from a fixed seed. "Exposed" is the share of records with a finding inside speech. "Hidden" is the share
+of the writer's judgement words that are not reported. "Before" is the scanner as first published.
+
+| Kind of record                           | Exposed before | Exposed now | Hidden before | Hidden now |
+| ---------------------------------------- | -------------- | ----------- | ------------- | ---------- |
+| Everyday single quotes                   | 0.0%           | 0.0%        | 7.6%          | 10.6%      |
+| Dropped letters in the table             | 0.0%           | 0.0%        | 16.5%         | 16.5%      |
+| Other dropped letters                    | 37.6%          | 12.7%       | 3.6%          | 3.6%       |
+| Two paragraphs                           | 23.5%          | 7.8%        | 16.8%         | 16.8%      |
+| Speech quoting speech after a shortening | 48.7%          | 12.0%       | 3.7%          | 16.8%      |
+| Stray mark before a double quotation     | 30.4%          | 0.0%        | 17.9%         | 17.9%      |
+| Double quotes only                       | 0.0%           | 0.0%        | 0.0%          | 0.0%       |
+
+The rows are chosen to be hard. They say which cases got better and what that cost, not how often a real
+record is misread. The cost is real: in two rows more of the writer's words are now taken for speech.
+
+One simpler rule was measured and rejected: letting any later stray mark carry a doubtful quotation on,
+whatever follows it. It exposed nothing in the dropped-letter and two-paragraph rows, but hid 19.9% of
+findings in the everyday row, against 10.6%, and 29.4% in the stray-mark row, against 17.9%.
+
 ## Positions
 
 `offset` and `length` are UTF-16 code units, so they work with `String.prototype.slice`. `line` and
@@ -91,7 +137,7 @@ followed by a combining accent is two. Some editors count columns differently.
 ## Rule notes
 
 - **Negation** (`judgement-word`): a match is dropped when a negator precedes it, allowing a few words in
-  between, up to six words back. It reaches over "or", from "nobody" or "neither", from "do not think", and over a
+  between, up to six words back. It reaches over "or", from "nobody", "no other child" or "none of them", from "do not think", and over a
   verb and its object for "on purpose" and similar.
 - **Reported speech without marks** (`judgement-word`): a match is dropped after a verb of saying with a new subject,
   up to 14 words back, ending at a comma or a word such as "but", "then" or "when". What a child says about a family
@@ -124,6 +170,8 @@ Each of these is reported although it arguably should not be.
 
 | Text                                                | Rule              | Cause                                                                                                  |
 | --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `Pupil A was not loud, rude or aggressive.`         | judgement-word    | A comma ends the reach of "not".                                                                       |
+| `Neither Pupil A nor Pupil B was rude.`             | judgement-word    | A negative subject with names is not read.                                                             |
 | `In Pupil A's words, his dad was a vicious drunk.`  | judgement-word    | An account with no verb of saying. The page adds "If a child told you this, leave it as they said it." |
 | `Pupil A never eats nuts because of an allergy.`    | absolute-language | A standing fact, not a generalisation.                                                                 |
 | `Pupil B was bitten by an aggressive dog.`          | judgement-word    | The word is not about a person.                                                                        |
@@ -137,6 +185,7 @@ Each of these is reported although it arguably should not be.
 
 | Text                                                     | Cause                                                                 |
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Pupil A did not sit down or rudely walked off.`         | "Not" is carried across "or", though the second half happened.        |
 | `Pupil A said his mum was coming. He was rude to staff.` | Read as still being the pupil's account of home.                      |
 | `Pupil A said he was tired and he was rude to staff.`    | "And he" is read as more of what was said.                            |
 | `Pupil A lost it on the playground.`                     | "On" after "lost it" is taken to mean a lost object.                  |
@@ -165,15 +214,14 @@ These are the cases found where the scanner checks text that is speech. They are
   checked. The two marks are reported as unmatched.
 - An opening single mark glued to the word before it, where the closing mark follows a word ending in `s`
   (`he said'very rude kids'`).
-- A letter dropped from a word that is not in the apostrophe table, in speech that ends like a possessive
-  (`'wi' you, rude kids'`). The speech appears to close at `wi'`.
-- Speech over two paragraphs in single marks, where the first paragraph holds a word such as `boys'`
-  (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
-- Speech that opens with a shortening, holds another single quotation and ends like a possessive
-  (`'cause you said 'no' you're rude to us'`).
-- A stray single mark, or a shortening, before a double quotation, where an apostrophe inside the
-  quotation appears to close it. The double mark left over usually protects the speech, but not if the
-  quotation runs over a paragraph break, or if a later single mark pairs past its closing mark.
+- A letter dropped from a word that is not in the apostrophe table, where the speech ends like a
+  possessive and more words follow that a possessive could own (`'wi' you, rude kids' loudly`).
+- Speech over two paragraphs in single marks, where the last `word'` in the first paragraph is followed by
+  punctuation or ends it (`'give me the boys'.` then, after a blank line, `rude kids'`), or where the mark
+  closing the second paragraph could be a possessive of what follows.
+- Speech that opens with a shortening and holds a quotation that could end in more than one place, such
+  as a quoted word ending in `s` (`'cause you said 'yes' you're rude to us'`), or holds a quotation inside
+  a quotation. The words before the inner quotation are checked.
 - Backticks or other characters used as quotation marks.
 - Speech with no quotation marks at all.
 

@@ -48,14 +48,15 @@ Pupil A said "you're rude" to Pupil B.
 He kicked off his shoes.
 She was not rude.
 He did not do it on purpose.
+Pupil A was not loud or rude.
+Nobody was rude.
+None of the pupils were aggressive.
 Pupil B left the room and the door banged.
 Pupil A was prudent with the glue.
 Pupil B said that Pupil A was rude.
 Pupil A said it was not on purpose.
 Staff asked whether the damage was deliberate.
 Pupil A called Pupil B lazy.
-Nobody was rude.
-Pupil A was not loud or rude.
 Pupil A did not push him on purpose.
 The behaviour policy on aggression was read to Pupil A.
 Logged on the system as defiance.
@@ -71,11 +72,14 @@ Pupil A had a meltdown after the fire alarm.
 ## Matching
 
 - Whole words, case-insensitive. "rude" does not match "prude".
+- An accented letter matches whether it is stored as one character or as a letter and a combining accent,
+  which matters for words you add yourself.
 - A space and a hyphen are the same, so "attention seeking" and "attention-seeking" both match.
 - The longest entry wins, so "passive aggressive" is reported once.
 - A phrase may wrap onto the next line, but does not match across a comma or a full stop.
 - A match directly negated ("was not rude", "wasn't being aggressive", "nobody was rude", "was not loud or
   rude", "did not push him on purpose") is not reported. "Not only rude" is.
+- Negation does not cross a comma, so "not loud, rude or aggressive" is still reported.
 - A match is skipped when a word near it shows a literal meaning: "kicked off his shoes", "the match kicked
   off", "a nasty graze", "borrowed a ruler and lost it".
 - A match is skipped when it names a topic or a category: "the policy on aggression", "logged as defiance".

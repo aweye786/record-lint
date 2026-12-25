@@ -14,7 +14,8 @@ to spare, probably on a phone. They have never heard of a linter.
 2. Take a pasted or typed write-up, and have one invented example ready to try with one tap.
 3. Mark the words in a copy of the write-up, and explain each one: what it is, why it matters and what to
    write instead.
-4. Take the writer back to those words in their own text, so they can change them. It never rewrites.
+4. Look for full names too, if the writer ticks a box. It says that it will miss some.
+5. Take the writer back to those words in their own text, so they can change them. It never rewrites.
 
 ## Words on the page
 

@@ -81,6 +81,16 @@ describe('judgement-word', () => {
     },
   );
 
+  it.each([
+    ['composed list, decomposed text', 'blas\u00e9', 'blase\u0301'],
+    ['decomposed list, composed text', 'blase\u0301', 'blas\u00e9'],
+    ['decomposed capital', 'b\u00eate', 'BE\u0302TE'],
+  ])('matches an accented extra word however it is encoded: %s', (_, phrase, written) => {
+    const options = { extraWords: [{ phrase, suggestion: 'Say what was done.' }] };
+    // The excerpt is the source text, untouched.
+    expect(flagged(`${AT}He was ${written}.`, 'judgement-word', options)).toEqual([written]);
+  });
+
   it('matches extra words, which win over built-in entries of the same length', () => {
     const [diagnostic] = lint(`${AT}He was a Right-Pain.`, {
       extraWords: [{ phrase: 'right pain', suggestion: 'Say what happened.' }],
@@ -301,5 +311,101 @@ describe('possible-name', () => {
   it('keeps the words out of the message', () => {
     const [diagnostic] = lint(`${AT}Jordan Smith left.`, { rules: { 'possible-name': 'warning' } });
     expect(`${diagnostic?.message ?? ''} ${diagnostic?.suggestion ?? ''}`).not.toMatch(/Jordan|Smith/);
+  });
+});
+
+describe('judgement-word after a negative subject', () => {
+  it.each([
+    'Nobody was rude.',
+    'No one was rude.',
+    'No-one had been aggressive.',
+    'No pupil was disrespectful.',
+    'No other child was being rude.',
+    'None of the pupils were violent.',
+    'None of them have been rude.',
+    'Neither boy was aggressive.',
+  ])('does not flag: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it.each([
+    'Nobody knows why he was rude.',
+    'Nobody but Pupil A was rude.',
+    'No, he was rude.',
+    'He said no and was rude.',
+    'No pupil moved, Pupil A was rude.',
+    'Not one person doubts he was rude.',
+  ])('still flags: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+});
+
+describe('judgement-word negation across "or"', () => {
+  it.each([
+    'Pupil A was not loud or rude.',
+    'He did not shout or behave rudely.',
+    'He did not swear at staff or act in a rude way.',
+    'There was no shouting or rude language.',
+    'She left without slamming the door or being rude.',
+    'He was not loud or silly or rude.',
+  ])('does not flag: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it.each([
+    'He did not sit down and was rude.',
+    'He did not sit down or he was rude.',
+    'He was not only loud or rude.',
+    'He did not answer, or was rude.',
+    'He could stay or be rude.',
+    'He did not want to sit at the front table or look rude.',
+  ])('still flags: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toHaveLength(1);
+  });
+});
+
+describe('vague-time with spoken times', () => {
+  it.each([
+    'at half ten',
+    'around half 10',
+    'just before half one',
+    'twenty past nine',
+    '5 past 2',
+    'twenty-five past nine',
+    'at ten to nine',
+    'by five to three',
+    'it was twenty to two',
+    'at ten thirty',
+    'about nine fifteen',
+    'at playtime',
+    'at dinnertime',
+    'dinner time',
+    'until break',
+    'since lunch',
+    'till registration',
+    'from break',
+  ])('accepts "%s"', (time) => {
+    expect(flagged(`Pupil A left, ${time}.`, 'vague-time')).toEqual([]);
+  });
+
+  it.each([
+    'He cut it in half one time',
+    'At half ten pupils stood up',
+    'About half one of the class left',
+    'He counted from five to ten',
+    'The ratio was ten to one',
+    'He was five to ten minutes late',
+    'He walked ten past one another',
+    'At ten thirty pupils stood up',
+    'first thing',
+    'mid-morning',
+    'at the dinner table',
+    'in the lunch hall',
+    'in the break room',
+    'by the assembly hall',
+    'in the dinner queue',
+    'at the registration desk',
+  ])('does not count "%s" as a time', (text) => {
+    expect(flagged(`Pupil A: ${text}.`, 'vague-time')).toEqual(['']);
   });
 });

@@ -18,6 +18,7 @@ Each line is flagged.
 
 ```text
 Pupil A left the room.
+Pupil A left the room in the lunch hall.
 Earlier Pupil A left the room.
 At some point Pupil A left the room.
 On 12.05.2026 Pupil A left the room.
@@ -48,6 +49,23 @@ In maths Pupil A left the room.
 Lunch. Pupil A left the table.
 ```
 
+## What counts as a time
+
+A form counts if a reader could place the incident in the school day from it, give or take a lesson.
+
+| Form                                                                 | Counted when                                                                 |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `10:15`, `2pm`, `2 o'clock`, `noon`, `midday`, `midnight`            | Always.                                                                      |
+| `period 3`, `P4`, `third lesson`                                     | Always.                                                                      |
+| `half past nine`, `quarter to three`, `twenty past nine`, `5 past 2` | Always, unless the number goes on to count something.                        |
+| `half ten`                                                           | Always, unless the number goes on to count something.                        |
+| `ten to nine`                                                        | After "at", "around", "by", "it was" and similar, or at the start of a line. |
+| `in maths`, `during phonics`                                         | Always, unless a place or thing follows ("maths corridor").                  |
+| `at ten thirty`, `about nine fifteen`                                | After "at", "around" or "about".                                             |
+| `breaktime`, `lunchtime`, `playtime`, `home time`, `registration`    | Always, unless a place or thing follows ("registration desk").               |
+| `at break`, `since lunch`, `until assembly`, `before school`         | With such a word in front. "Break" alone is usually the verb.                |
+| `first thing`, `mid-morning`, `this afternoon`, `later`              | Never: too wide to order records by.                                         |
+
 ## Limits
 
 - A date is not a time.
@@ -58,6 +76,7 @@ Lunch. Pupil A left the table.
 - "At nine" on its own is read as a time only before a pupil, "I", a pronoun or the end of a phrase.
 - "9.15" is read as a time. So is any other figure of that shape with no unit after it ("he paid 1.20 for a
   drink"), which hides the finding.
+- A range after such a word can pass for a time: "he was told to wait for about five to ten".
 - "On arrival" and "at the end of the lesson" are not enough.
 - The rule does not check that the time belongs to the incident.
 - A record with an unmatched quotation mark is not reported by this rule, because the time may be in

@@ -39,12 +39,75 @@ const MAX_OBJECT_WORDS = 3;
 
 /** A bound, so that a long run of fillers cannot cost quadratic time. */
 const REACH = 6;
+/** How many words may stand between "or" and the negator it carries: "swear at staff or". */
+const BEFORE_OR = 3;
+/** Verbs that may stand between a negative subject and the word: "Nobody had been". */
+const AUXILIARIES = new Set('was were is are has have had would will could can'.split(' '));
+/** Words that start a new clause, or turn "not" into something else, before an "or". */
+const ENDS_SCOPE = new Set([...AUXILIARIES, 'and', 'but', 'only', 'he', 'she', 'they']);
+/** What "no" or "neither" may be said of: "no other pupil was". */
+const PEOPLE = new Set(
+  (
+    'one pupil pupils student students child children boy boys girl girls adult adults person people ' +
+    'staff other others them'
+  ).split(' '),
+);
+const NONE = new Set(['none', 'neither']);
+
+/** The word at `index`, or "" if punctuation parts it from the word after it. */
+function wordBefore(sentence: Sentence, index: number): string {
+  const next = sentence[index + 1] as Token;
+  return next.joiner === 'punctuation' ? '' : (sentence[index]?.norm ?? '');
+}
+
+/** "not loud or rude", "no shouting or swearing": the negator covers both halves. */
+function otherHalfIsNegated(sentence: Sentence, or: number): boolean {
+  for (let index = or - 1; index >= Math.max(0, or - BEFORE_OR - 1); index -= 1) {
+    const word = wordBefore(sentence, index);
+    if (NEGATORS.has(word)) return true;
+    if (word === '' || ENDS_SCOPE.has(word)) return false;
+  }
+  return false;
+}
+
+/**
+ * Whether the subject of the verb at `verb` is "nobody", "no one", "no pupil",
+ * "none of the pupils" or similar.
+ */
+function hasNegativeSubject(sentence: Sentence, verb: number): boolean {
+  let index = verb - 1;
+  while (AUXILIARIES.has(wordBefore(sentence, index))) index -= 1;
+  const head = wordBefore(sentence, index);
+  if (head === 'nobody' || NONE.has(head)) return true;
+  if (!PEOPLE.has(head)) return false;
+  index -= 1;
+  if (wordBefore(sentence, index) === 'other') index -= 1;
+  const determiner = wordBefore(sentence, index);
+  if (determiner === 'no' || determiner === 'neither') return true;
+  if (['the', 'these', 'those'].includes(determiner)) index -= 1;
+  return wordBefore(sentence, index) === 'of' && NONE.has(wordBefore(sentence, index - 1));
+}
+
+/** "Did not swear at staff or act in a rude way", "no other child was being rude". */
+function isNegatedFromFurther(sentence: Sentence, at: number): boolean {
+  for (let index = at - 1; index >= Math.max(0, at - REACH); index -= 1) {
+    const word = wordBefore(sentence, index);
+    if (word === 'or') return otherHalfIsNegated(sentence, index);
+    if (AUXILIARIES.has(word)) return hasNegativeSubject(sentence, index);
+    if (!FILLERS.has(word)) return false;
+  }
+  return false;
+}
 
 /**
  * Whether the words before `at` negate it. "Not only rude" does not count.
  * With `followsObject`, a verb and its object may come between: "did not push him on purpose".
  */
 export function isNegated(sentence: Sentence, at: number, followsObject = false): boolean {
+  return isNegatedNearby(sentence, at, followsObject) || isNegatedFromFurther(sentence, at);
+}
+
+function isNegatedNearby(sentence: Sentence, at: number, followsObject: boolean): boolean {
   let objectWords = 0;
   /** Set once a word has been passed that only a negative subject or "not think" can reach over. */
   let needsSubject = false;

@@ -28,6 +28,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
 }
 
 const record = element('record', HTMLTextAreaElement);
+const names = element('names', HTMLInputElement);
 const summary = element('summary', HTMLHeadingElement);
 const announce = element('announce', HTMLParagraphElement);
 const note = element('note', HTMLParagraphElement);
@@ -159,8 +160,9 @@ function update(): void {
   window.clearTimeout(timer);
   checked = record.value;
   const blank = checked.trim() === '';
+  const rules = { 'possible-name': names.checked ? 'warning' : 'off' } as const;
   // Notes about the whole write-up mark no words. They go last, so the first mark is number 1.
-  const diagnostics = [...(blank ? [] : lint(checked))].sort(
+  const diagnostics = [...(blank ? [] : lint(checked, { rules }))].sort(
     (a, b) => Number(a.range.length === 0) - Number(b.range.length === 0),
   );
 
@@ -207,6 +209,7 @@ record.addEventListener('input', () => {
   window.clearTimeout(timer);
   timer = window.setTimeout(update, DELAY_MS);
 });
+names.addEventListener('change', update);
 check.addEventListener('click', showNotes);
 example.addEventListener('click', () => {
   replacing('Replace your write-up with the example?', 'Use the example', () => {
@@ -252,5 +255,6 @@ for (const { id, defaultSetting } of RULES) {
 element('version', HTMLSpanElement).textContent = VERSION;
 
 update();
-element('starting', HTMLParagraphElement).hidden = true;
 for (const button of [check, example, clear]) button.disabled = false;
+// Last, so that the notice stays if anything above fails.
+element('starting', HTMLParagraphElement).hidden = true;

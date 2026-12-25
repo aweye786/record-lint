@@ -43,6 +43,17 @@ const ELISION =
   /^(?:(?:em|cause|cos|coz|til|till|bout|round|n|twas|tis|ere|ave|e|er|im)(?![\p{L}\p{N}])|\d\ds?(?!\p{N}))/iu;
 /** Word endings after which a trailing apostrophe is often not a closing quote. */
 const TRAILING_APOSTROPHE_WORD = /(?:s|in|(?<![\p{L}\p{N}])(?:o|an|th|y))$/iu;
+/** Another word straight after. */
+const WORD_FOLLOWS = /^\s+[\p{L}\p{N}]/u;
+/**
+ * What can follow the end of speech but not a possessive: the end of the
+ * paragraph, punctuation, or a word that cannot start the thing possessed.
+ * "The boys' and girls' toilets" is the exception to the last of these.
+ */
+const NOTHING_POSSESSED =
+  /^(?:\s*(?:$|[.,;:!?…()[\]–—])|\s+(?:-|(?:and|or)(?!\s+(?:(?:the|his|her|their)\s+)?\p{L}+['’])|(?:but|then|so|when|while|before|after|as|because|to|at|in|on|from|with|he|she|they|i|we|it)(?![\p{L}\p{N}'’-])))/iu;
+/** Enough text after a mark to judge it by. */
+const LOOK_AHEAD = 40;
 
 function characterBefore(text: string, offset: number): string {
   if (offset === 0) return '';
@@ -155,30 +166,59 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
 }
 
 /**
- * For a leading elision, looks for a closer before any other quote could start:
- * the first clear one as `clear`, and the last that could be an apostrophe as
- * `ambiguous`. Either is -1 if not found. `stop` is where the search ended.
+ * For a leading elision, looks for a closer: the first clear one as `clear`, and
+ * the last that could be an apostrophe as `ambiguous`. Either is -1 if not found.
+ *
+ * A quotation inside is stepped over only if its first possible closing mark is a
+ * clear one. Otherwise an apostrophe inside it (nothin') could pass for its end,
+ * and its real closing mark for the end of the outer one. `stop` is how far the
+ * answer holds: an elision before it that is not already in speech would find the
+ * same. `stepped` says that a quotation inside was passed on the way.
  */
 function findElisionCloser(
   marks: readonly Mark[],
   from: number,
-): { clear: number; ambiguous: number; stop: number } {
+): { clear: number; ambiguous: number; stop: number; stepped: boolean } {
+  let stepped = false;
   let ambiguous = -1;
   let crossing = 0;
+  /** Index of the opening mark of a quotation inside this one, or -1. */
+  let inner = -1;
   for (let index = from + 1; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
     if (mark.family !== 'single') {
       if (mark.direction === 'open') crossing += 1;
       else if (crossing > 0) crossing -= 1;
-    } else if (!mark.elision) {
-      if (mark.direction === 'open') return { clear: -1, ambiguous, stop: index };
-      if (!mark.ambiguous) return { clear: index, ambiguous, stop: index };
+    } else if (mark.elision) {
+      continue;
+    } else if (mark.direction === 'open') {
+      if (inner !== -1) return { clear: -1, ambiguous, stop: inner, stepped };
+      inner = index;
+    } else if (inner !== -1) {
+      if (mark.ambiguous) return { clear: -1, ambiguous, stop: inner, stepped };
+      inner = -1;
+      stepped = true;
+    } else if (!mark.ambiguous) {
+      return { clear: index, ambiguous, stop: index, stepped };
+    } else if (crossing === 0) {
       // A possessive inside a double quotation does not close anything out here.
-      if (crossing === 0) ambiguous = index;
+      ambiguous = index;
     }
   }
-  return { clear: -1, ambiguous, stop: marks.length };
+  return { clear: -1, ambiguous, stop: marks.length, stepped };
+}
+
+/**
+ * The quotation as one that might run on, if its closing mark might have been a
+ * dropped letter, as in wi' you: a letter before it and more words straight
+ * after. After punctuation (rude.') there is no letter to have dropped.
+ */
+function looseQuotation(text: string, opener: number, closer: number): Loose | null {
+  const dropped =
+    WORD_CHARACTER.test(characterBefore(text, closer)) &&
+    WORD_FOLLOWS.test(text.slice(closer + 1, closer + LOOK_AHEAD));
+  return dropped ? { opener, closer } : null;
 }
 
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
@@ -192,17 +232,61 @@ function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
   );
 }
 
+/** A single quotation whose closing mark might only have been a dropped letter. */
+interface Loose {
+  readonly opener: number;
+  readonly closer: number;
+}
+
+/** What one paragraph leaves for the next. */
+interface Carried {
+  /** A single quotation was left open, which makes a trailing apostrophe a likely closer. */
+  readonly open: boolean;
+  readonly loose: Loose | null;
+}
+
+const NOTHING_CARRIED: Carried = { open: false, loose: null };
+
 /**
- * Returns whether a single quotation was left open. `continued` says that the
- * paragraph before did so, which makes a trailing apostrophe a likely closer.
+ * A double quotation that opens between two single marks and does not close
+ * between them is still speech, however the single marks pair. Quotes the first
+ * such quotation. This only adds to what is quoted: the single marks are read on
+ * as if it were not there, so no mark loses the protection it would give.
  */
+function quoteCutDouble(
+  marks: readonly Mark[],
+  from: number,
+  closer: number,
+  lastDouble: number,
+  paragraph: Span,
+  quoted: Span[],
+  unmatched: number[],
+): void {
+  for (let index = from + 1; index < closer; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.family !== 'double' || mark.direction === 'close') continue;
+    const end = index < lastDouble ? findCloser(marks, index, 'double') : -1;
+    if (end === -1) {
+      unmatched.push(mark.offset);
+      const start = mark.direction === 'either' ? paragraph.start : mark.offset;
+      quoted.push({ start, end: paragraph.end });
+      return;
+    }
+    if (end > closer) {
+      quoted.push({ start: mark.offset, end: (marks[end] as Mark).offset + 1 });
+      return;
+    }
+    index = end;
+  }
+}
+
 function scanParagraph(
   text: string,
   paragraph: Span,
-  continued: boolean,
+  carried: Carried,
   quoted: Span[],
   unmatched: number[],
-): boolean {
+): Carried {
   const marks = marksIn(text, paragraph);
   // Precomputed so that many unmatched openers cannot cause a quadratic search.
   const lastCloser = {
@@ -213,13 +297,30 @@ function scanParagraph(
   // Elisions before this index are inside speech already found, or have nothing to
   // close them. This stops a run of them searching the same marks again and again.
   let settledElisionsBefore = 0;
+  // The last single quotation that might run on. One from the paragraph before is
+  // forgotten once this paragraph has a single quotation of its own.
+  let loose = carried.loose;
+  // Index of a closing mark already used, by a quotation whose insides are still being read.
+  let spent = -1;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
-    if (mark.direction === 'apostrophe') continue;
+    if (mark.direction === 'apostrophe' || index === spent) continue;
 
     if (mark.direction === 'close') {
-      if (!continued && isBenignApostrophe(text, mark)) continue;
+      if (!carried.open && isBenignApostrophe(text, mark)) {
+        const after = text.slice(mark.offset + 1, Math.min(mark.offset + LOOK_AHEAD, paragraph.end));
+        const reopens = loose !== null && mark.offset > loose.closer && NOTHING_POSSESSED.test(after);
+        if (loose !== null && reopens && mark.family === 'single') {
+          // "wi' you, rude kids' and left": this is no possessive, so it is the
+          // real end of the speech, and the earlier mark was a dropped letter.
+          quoted.push({ start: loose.closer, end: mark.offset + 1 });
+          // Skipping text in another paragraph on this evidence should not be silent.
+          if (loose.closer < paragraph.start) unmatched.push(mark.offset);
+          loose = null;
+        }
+        continue;
+      }
       // The opening mark is missing, so anything earlier may be speech.
       unmatched.push(mark.offset);
       quoted.push({ start: paragraph.start, end: mark.offset + 1 });
@@ -231,29 +332,42 @@ function scanParagraph(
     if (searchable && !mark.elision) {
       closer = findCloser(marks, index, mark.family);
     } else if (searchable && index >= settledElisionsBefore) {
-      const { clear, ambiguous, stop } = findElisionCloser(marks, index);
-      closer = clear;
-      if (clear === -1 && ambiguous === -1) {
+      const { clear, ambiguous, stop, stepped } = findElisionCloser(marks, index);
+      const last = clear === -1 ? ambiguous : clear;
+      if (last === -1) {
         settledElisionsBefore = stop;
-      } else if (clear === -1) {
-        // "'cause you're a rude lass'": treat it as speech, but keep reading the marks
-        // inside, so that a double quotation there is not cut in half.
-        quoted.push({ start: mark.offset, end: (marks[ambiguous] as Mark).offset + 1 });
-        settledElisionsBefore = ambiguous;
+      } else if (clear !== -1 && !stepped) {
+        closer = clear;
+      } else {
+        // "'cause you're a rude lass'", or a closer past an inner quotation: treat
+        // it as speech, but keep reading the marks inside, so that nothing there
+        // loses the protection it would give by itself.
+        const end = (marks[last] as Mark).offset;
+        quoted.push({ start: mark.offset, end: end + 1 });
+        loose = looseQuotation(text, mark.offset, end);
+        settledElisionsBefore = last;
+        // A mark facing neither way could also open speech, so it is still read.
+        spent = clear !== -1 && (marks[clear] as Mark).direction === 'close' ? clear : -1;
       }
     }
 
     if (closer !== -1) {
-      quoted.push({ start: mark.offset, end: (marks[closer] as Mark).offset + 1 });
+      const end = (marks[closer] as Mark).offset;
+      quoted.push({ start: mark.offset, end: end + 1 });
+      if (mark.family === 'single') {
+        loose = looseQuotation(text, mark.offset, end);
+        quoteCutDouble(marks, index, closer, lastCloser.double, paragraph, quoted, unmatched);
+      }
       index = closer;
     } else if (!mark.elision) {
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;
       quoted.push({ start, end: paragraph.end });
-      return mark.family === 'single';
+      return { open: mark.family === 'single', loose: null };
     }
   }
-  return false;
+  // Only as far as the next paragraph, never further.
+  return { open: false, loose: loose !== null && loose.opener >= paragraph.start ? loose : null };
 }
 
 function merge(spans: Span[]): Span[] {
@@ -273,9 +387,9 @@ function merge(spans: Span[]): Span[] {
 export function scanQuotes(text: string): QuoteScan {
   const quoted: Span[] = [];
   const unmatched: number[] = [];
-  let continued = false;
+  let carried = NOTHING_CARRIED;
   for (const paragraph of paragraphs(text)) {
-    continued = scanParagraph(text, paragraph, continued, quoted, unmatched);
+    carried = scanParagraph(text, paragraph, carried, quoted, unmatched);
   }
   return { quoted: merge(quoted), unmatched };
 }

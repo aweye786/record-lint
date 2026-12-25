@@ -49,7 +49,8 @@ examples/record.txt:1:82: error judgement-word: "stormed out" colours the action
 
 ## Install
 
-Needs Node 22.13 or later to build. Install from a clone:
+Running it needs Node 22 or later. There is no published package, so it is built from a clone, and
+installing the development tools needs Node 22.13 or later.
 
 ```sh
 git clone https://github.com/aweye786/record-lint.git
@@ -67,6 +68,8 @@ node dist/cli/bin.js --format json record.txt
 node dist/cli/bin.js --disable vague-time record.txt
 node dist/cli/bin.js --rule possible-name --rule mind-reading=error record.txt
 ```
+
+Where `--rule` and `--disable` name the same rule, the later one wins.
 
 `npm link` puts it on your path as `record-lint`. Exit status is 0 when there are no errors (warnings are
 allowed), 1 when there are errors, and 2 for bad usage, an unreadable file or a report that could not be written. Input must be UTF-8 text; a
@@ -92,13 +95,17 @@ units. `line` and `column` are 1-based, with columns counted in code points.
 
 The [page](https://aweye786.github.io/record-lint/) is for school staff, on a phone or a computer. Paste a
 write-up, or try the invented example, and each word worth another look is highlighted, numbered and explained
-in plain language. It uses the default rules, so `possible-name` is off. Nobody with safeguarding experience has
+in plain language. It uses the default rules. A box, unticked to begin with, adds `possible-name`. Nobody with safeguarding experience has
 checked its advice yet. The spec is in [docs/incident-record-checker.md](docs/incident-record-checker.md).
 
 It runs the same compiled modules as the command line; a test compares the two byte for byte. After the page
 has loaded it makes no requests and stores nothing. Its content security policy tells the browser to block
 scripts from other sites and background connections. It cannot guard against browser extensions or anything
 else on your computer.
+
+It needs a browser from roughly 2023 or later; Safari needs 16.4, because the quote scanner uses regular
+expression lookbehind. In an older browser, or with JavaScript off, the page says that the checker has not
+started.
 
 To build it and serve it locally (it does not work opened straight from disk):
 
@@ -154,7 +161,7 @@ start-up. Run `npm run bench` to measure your own.
 
 ## Development
 
-Needs Node 22.13 or later.
+Installing the development tools needs Node 22.13 or later.
 
 ```sh
 npm ci

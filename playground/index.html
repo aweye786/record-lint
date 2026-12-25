@@ -47,7 +47,8 @@
             Use a real record only if your school has approved this page. Write “Pupil A”, not names.
           </p>
           <p id="starting" role="status">
-            Getting ready. If this stays, reload the page or update your browser.
+            Getting ready. If this stays, check that JavaScript is on and your browser is up to date. Safari
+            needs version 16.4 or later.
           </p>
           <p class="actions"><button type="button" id="example" disabled>Try the example first</button></p>
           <!-- Spelling, translation and form-restore features can copy text out of a page. -->
@@ -66,13 +67,22 @@
             <button type="button" id="check" class="main" disabled>Check my write-up</button>
             <button type="button" id="clear" disabled hidden>Clear</button>
           </p>
+          <p class="option">
+            <label>
+              <input type="checkbox" id="names" aria-describedby="names-hint" autocomplete="off" />
+              Also look for full names
+            </label>
+          </p>
+          <p id="names-hint">
+            It only notices two or more words in a row with capital letters. It misses single names and marks
+            some places, so check for names yourself too.
+          </p>
         </section>
 
         <section class="results" aria-labelledby="summary">
           <h2 id="summary" tabindex="-1">Your notes</h2>
           <p id="announce" class="unseen" role="status"></p>
           <p id="note"></p>
-          <noscript><p>This page needs JavaScript to check a write-up.</p></noscript>
 
           <div id="looks-for">
             <h3>What it looks for</h3>
@@ -117,7 +127,7 @@
           </p>
           <p>
             It matches words and does not understand your write-up, so it misses things and sometimes marks
-            words that are fine. It does not look for names. It works on UK English.
+            words that are fine. It works on UK English.
           </p>
         </section>
 

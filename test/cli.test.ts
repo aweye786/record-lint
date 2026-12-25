@@ -101,6 +101,16 @@ describe('command line', () => {
     expect(raised.status).toBe(1);
   });
 
+  it.each([
+    [['--disable', 'judgement-word', '--rule', 'judgement-word'], 'error judgement-word'],
+    [['--disable=judgement-word', '--rule=judgement-word=warning'], 'warning judgement-word'],
+    [['--rule', 'judgement-word=warning', '--disable', 'judgement-word'], '0 errors, 0 warnings'],
+    [['--rule', 'judgement-word=warning', '--rule', 'judgement-word'], 'warning judgement-word'],
+  ])('lets the later flag for a rule win: %j', async (argv, expected) => {
+    const result = await cli(argv, {}, 'At 10:15 rude');
+    expect(result.out).toContain(expected);
+  });
+
   it('keeps the default severity when --rule names a rule that is already on', async () => {
     const result = await cli(['--rule', 'judgement-word'], {}, 'At 10:15 rude');
     expect(result.status).toBe(1);

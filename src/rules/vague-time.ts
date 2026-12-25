@@ -5,11 +5,13 @@ const HOUR = `(?:${HOUR_WORD}|1[0-2]|0?[1-9])`;
 const MINUTES = '(?:twenty[ -]?five|twenty|ten|five|25|20|10|5)(?: ?min(?:ute)?s?)?';
 const ORDINAL = '(?:first|second|third|fourth|fifth|sixth|last|final|[1-8](?:st|nd|rd|th))';
 const AROUND =
-  '(?:at|about|around|approx\\.?|approximately|roughly|by|until|til|till|before|after|just gone|@)';
+  '(?:at|about|around|approx\\.?|approximately|roughly|by|until|til|till|since|before|after|just gone|it was|@)';
 /** After a number, these make it a count or a measurement and not a time. */
 const NOT_UNIT =
   '(?! ?(?:%|m|cm|mm|km|kg|g|s|secs?|seconds?|mins?|minutes?|hours?|days?|weeks?|months?|years?|yrs?|metres?|' +
-  'meters?|miles?|litres?|grams?|points?|marks?|times|children|pupils|students|kids|boys|girls|people|of)\\b)';
+  'meters?|miles?|litres?|grams?|points?|marks?|times|children|pupils|students|kids|boys|girls|people|of|another|others?|time)\\b)';
+/** After a part of the day, these make it a place or a thing: "the lunch hall". */
+const NOT_A_PLACE = '(?![ -](?:hall|room|queue|table|desk|area|box|money|card)\\b)';
 const MEAL = '(?:break|lunch|dinner|play)[ -]?time';
 const SCHOOL_PART =
   '(?:(?:morning|afternoon|lunch|first|second|wet|am|pm) ?)?' +
@@ -37,7 +39,8 @@ const CONCRETE_TIMES: readonly RegExp[] = [
   /\bo['’]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
   new RegExp(`\\b(?:half|quarter|1/4) (?:past|to) (?:${HOUR}|\\d{1,2})\\b`, 'iu'),
   new RegExp(`\\bhalf[ -]${HOUR}\\b${NOT_UNIT}`, 'iu'),
-  new RegExp(`\\b${MINUTES} past ${HOUR}\\b`, 'iu'),
+  new RegExp(`\\b${MINUTES} past ${HOUR}\\b${NOT_UNIT}`, 'iu'),
+  new RegExp(`\\b(?:at|around|about) ${HOUR_WORD} (?:fifteen|thirty|forty[ -]five)\\b${NOT_UNIT}`, 'iu'),
   // "Five to ten" is also a range, so it needs a word in front, or to open a line (below).
   new RegExp(`\\b${AROUND} ${MINUTES} to ${HOUR}\\b${NOT_UNIT}`, 'iu'),
   // "At nine Pupil A left", but not "looked at nine books".
@@ -48,9 +51,13 @@ const CONCRETE_TIMES: readonly RegExp[] = [
   /\b(?:period|lesson)s? ?(?:[1-9]|one|two|three|four|five|six|seven|eight)\b|(?<!\b(?:see|on) )\bP[1-8]\b|\bper\.? ?[1-8]\b|\bfirst thing (?:this|in the) morning\b/iu,
   new RegExp(`\\b${ORDINAL} (?:period|lesson)\\b`, 'iu'),
   /\b(?:break|lunch|dinner|play|home|tutor|form|golden|story|carpet|snack|circle)[ -]?time\b/iu,
-  /\bregistration\b|\b(?:morning|afternoon) (?:break|play)\b|\b(?:lunch|break|dinner) duty\b|\bwet play\b/iu,
+  new RegExp(`\\bregistration\\b${NOT_A_PLACE}`, 'iu'),
+  /\b(?:morning|afternoon) (?:break|play)\b|\b(?:lunch|break|dinner) duty\b|\bwet play\b/iu,
   /\b(?:breakfast|lunch|after[ -]?school) club\b|\b(?:his|her|their) (?:lunch|dinner)\b/iu,
-  new RegExp(`\\b(?:at|in|on|during|before|after|over|from) (?:the )?${SCHOOL_PART}\\b`, 'iu'),
+  new RegExp(
+    `\\b(?:at|in|on|during|before|after|over|from|since|until|till) (?:the )?${SCHOOL_PART}\\b${NOT_A_PLACE}`,
+    'iu',
+  ),
   /\b(?:to|for) (?:lunch|assembly|dinner)\b/iu,
   /\b(?:before|after) (?:the )?school\b|\b(?:start|end) of (?:the )?(?:school ?)?day\b|\bend of school\b/iu,
   new RegExp(`\\b(?:start|end) of (?:the )?${SCHOOL_PART}\\b`, 'iu'),
