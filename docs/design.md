@@ -55,12 +55,12 @@ paired by family (single or double), not by glyph, because word processors and p
 
 **Apostrophes** are the hard part, because `'` and `’` are both apostrophes and closing quotes.
 
-| Case                                                              | Example                 | Treatment                                                                    |
-| ----------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| Between two letters                                               | `didn't`                | Apostrophe.                                                                  |
-| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it before any other quote could start. |
-| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred.   |
-| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                  |
+| Case                                                              | Example                 | Treatment                                                                  |
+| ----------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| Between two letters                                               | `didn't`                | Apostrophe.                                                                |
+| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it, stepping over quotations inside. |
+| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred. |
+| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                |
 
 **Double quotations are not cut.** Single marks are the less reliable of the two. If a pair of them ends
 part way through a double quotation, or before a double quotation that runs on into another paragraph, the
@@ -156,8 +156,9 @@ These are the cases found where the scanner checks text that is speech. They are
   (`'wi' you, rude kids'`). The speech appears to close at `wi'`.
 - Speech over two paragraphs in single marks, where the first paragraph holds a word such as `boys'`
   (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
-- Speech that opens with a shortening, holds another single quotation and ends like a possessive
-  (`'cause you said 'no' you're rude to us'`).
+- Speech that opens with a shortening and holds a quotation that could end in more than one place, such
+  as a quoted word ending in `s` (`'cause you said 'yes' you're rude to us'`), or holds a quotation inside
+  a quotation. The words before the inner quotation are checked.
 - Backticks or other characters used as quotation marks.
 - Speech with no quotation marks at all.
 

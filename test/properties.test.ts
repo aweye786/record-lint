@@ -318,6 +318,9 @@ describe('cost of leading elisions', () => {
   it.each([
     ['with only a possessive to close them', `${"'em ".repeat(100_000)}boys' `],
     ['with a new quotation after them', `${"'em ".repeat(100_000)}'x boys' `],
+    ['each before a quotation', "'em 'a a' ".repeat(40_000)],
+    ['each before two unclosed openers', "'em kids' 'a 'a ".repeat(40_000)],
+    ['each before a quotation and a possessive', "'em 'a a' boys' ".repeat(40_000)],
   ])('stays roughly linear %s', (_, text) => {
     const started = performance.now();
     lint(text);

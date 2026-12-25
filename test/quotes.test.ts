@@ -74,6 +74,11 @@ const SPEECH_ONLY: readonly [string, string][] = [
     'x \'y said "the boys\' bags, you rude lot.\n\nGo." and left.',
   ],
   ['a clear closer inside a double quotation', 'x \'y said "the boys\', you rude lot.\n\nGo." and left.'],
+  ['a nested quotation after a shortening', "Pupil A said 'cause you said 'no' you're rude to us' and left."],
+  [
+    'two nested quotations after a shortening',
+    "Pupil A said 'cause I said 'no' and 'stop' you rude kids' and left.",
+  ],
   ['non-ASCII around the marks', 'Pupil A said \u{1F44D}"tu es rude, café"\u{1F44D} to me.'],
 ];
 
@@ -99,6 +104,7 @@ describe("the writer's words around speech are checked", () => {
       `Pupil A took 'em, was rude and said "the boys' bags".`,
     ],
     ['after an elision, before speech', "Pupil A took 'em, was rude and said 'no'."],
+    ['between an elision and two quotations', "Pupil A took 'em, said 'no', was rude and said 'stop'."],
     ['after quoted speech with inner quotes', 'Pupil A said "he said "no" to me" and was rude.'],
     ['in the next paragraph', 'Pupil A said "go away\n\nPupil A was rude.'],
   ])('%s', (_, text) => {
@@ -161,6 +167,16 @@ describe('known limits of the scanner', () => {
     expect(flagged(`${AT}he gave 'em back, was rude and took the boys' bags.`, 'judgement-word')).toEqual([]);
   });
 
+  it('over-quotes: a shortening and a quotation can be closed by a later plural possessive', () => {
+    const text = "he gave 'em back, was rude, said 'no' and took the boys' bags.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it('is not led on by a shortening when a quotation inside drops a g', () => {
+    const text = "he gave 'em back, was rude and said 'you nothin' nothin'.' to Pupil B.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
   it('under-quotes: an opening mark glued to a word, with a closer after s', () => {
     expect(flagged(`${AT}he said'very rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
   });
@@ -177,8 +193,12 @@ describe('known limits of the scanner', () => {
     ['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."],
     ['a dropped letter that is not in the table', "he said 'wi' you, rude kids' and left."],
     ['a possessive in the first of two paragraphs', "he said 'the boys' ball.\n\nyou rude kids' and left."],
-    ['a nested quotation after a shortening', "he said 'cause you said 'no' you're rude to us' and left."],
   ])('under-quotes: %s', (_, text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('under-quotes: after a shortening, a nested quotation ending like a possessive', () => {
+    const text = "he said 'cause you're rude you said 'yes' to us' and left.";
     expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
   });
 

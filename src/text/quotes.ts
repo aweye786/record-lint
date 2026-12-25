@@ -155,9 +155,14 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
 }
 
 /**
- * For a leading elision, looks for a closer before any other quote could start:
- * the first clear one as `clear`, and the last that could be an apostrophe as
- * `ambiguous`. Either is -1 if not found. `stop` is where the search ended.
+ * For a leading elision, looks for a closer: the first clear one as `clear`, and
+ * the last that could be an apostrophe as `ambiguous`. Either is -1 if not found.
+ *
+ * A quotation inside is stepped over only if its first possible closing mark is a
+ * clear one. Otherwise an apostrophe inside it (nothin') could pass for its end,
+ * and its real closing mark for the end of the outer one. `stop` is how far the
+ * answer holds: an elision before it that is not already in speech would find the
+ * same.
  */
 function findElisionCloser(
   marks: readonly Mark[],
@@ -165,17 +170,27 @@ function findElisionCloser(
 ): { clear: number; ambiguous: number; stop: number } {
   let ambiguous = -1;
   let crossing = 0;
+  /** Index of the opening mark of a quotation inside this one, or -1. */
+  let inner = -1;
   for (let index = from + 1; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
     if (mark.family !== 'single') {
       if (mark.direction === 'open') crossing += 1;
       else if (crossing > 0) crossing -= 1;
-    } else if (!mark.elision) {
-      if (mark.direction === 'open') return { clear: -1, ambiguous, stop: index };
-      if (!mark.ambiguous) return { clear: index, ambiguous, stop: index };
+    } else if (mark.elision) {
+      continue;
+    } else if (mark.direction === 'open') {
+      if (inner !== -1) return { clear: -1, ambiguous, stop: inner };
+      inner = index;
+    } else if (inner !== -1) {
+      if (mark.ambiguous) return { clear: -1, ambiguous, stop: inner };
+      inner = -1;
+    } else if (!mark.ambiguous) {
+      return { clear: index, ambiguous, stop: index };
+    } else if (crossing === 0) {
       // A possessive inside a double quotation does not close anything out here.
-      if (crossing === 0) ambiguous = index;
+      ambiguous = index;
     }
   }
   return { clear: -1, ambiguous, stop: marks.length };
