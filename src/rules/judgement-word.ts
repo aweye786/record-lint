@@ -2,7 +2,7 @@ import type { Sentence } from '../text/document.js';
 import { JUDGEMENT_WORDS, type JudgementEntry } from './judgement-words.js';
 import { isNegated } from './negation.js';
 import { findPhrases, indexPhrases, spanOf, words, type Phrase } from './phrases.js';
-import { pupilReferenceLength } from './subjects.js';
+import { isPronoun, pupilReferenceLength } from './subjects.js';
 import type { Finding, Rule } from './types.js';
 
 interface Entry {
@@ -62,18 +62,152 @@ function isLiteral(sentence: Sentence, first: number, last: number, entry: Entry
 }
 
 const TOPIC_NOUNS = setOf(
-  'policy policies assembly lesson workshop book story poster leaflet unit training ' +
-    'talk session time display rule rules',
+  'policy policies assembly lesson workshop book story poster leaflet unit training programme ' +
+    'talk session time display rule rules subscale scale score scores item items questionnaire assessment ' +
+    'checklist category categories column',
 );
+const GROUPS = setOf('group groups programme management support work strategies');
 const FILED = setOf('logged recorded coded categorised listed filed');
 const TOPIC_FILLERS = setOf('physical verbal violent aggressive managing the and');
 const BEHAVIOUR = setOf('behaviour behaviours behavior');
 
+/** Nouns that show the word describes a thing, an illness, the weather or an animal, and not a person. */
+const ANIMALS = setOf(
+  'dog dogs puppy cat cats goose geese swan swans horse bull cow wasp wasps bee bees gull gulls seagull ' +
+    'seagulls rat rats fox parrot rabbit hamster',
+);
+const THINGS = setOf(
+  'seizure seizures fit fits spasm spasms tremor tremors cramp cramps cough vomiting nausea pain pains tumour virus infection ' +
+    'cancer leukaemia form illness disease growth treatment chemotherapy storm storms wind winds gale weather ' +
+    'reaction tic tics crash crime crimes protest protests riot riots war conflict history passage scene scenes poem text word',
+);
+const CHARACTERS = setOf(
+  'king queen prince princess emperor giant witch wizard wolf ogre troll dragon pirate knight villain ' +
+    'stepmother stepsisters servant farmer shopkeeper character characters antagonist narrator',
+);
+/** Only these are said of things and illnesses. A "rude word" is still for the writer to quote. */
+const PHYSICAL = setOf('aggressive violent vicious');
+
+/** "An aggressive dog", "violent seizures", "a lazy farmer": the word belongs to the noun after it. */
+function describesOther(sentence: Sentence, first: number, last: number): boolean {
+  const isPhysical = PHYSICAL.has(normAt(sentence, last));
+  for (let at = last + 1; at <= last + 2 && isJoined(sentence, at); at += 1) {
+    const word = normAt(sentence, at);
+    // "A violent and ruthless king".
+    if (word === 'and' && at === last + 1 && CHARACTERS.has(normAt(sentence, last + 3))) return true;
+    // "Aggressive to the dog" is about the pupil.
+    if (LINKING.has(word) || DETERMINERS.has(word)) break;
+    if (ANIMALS.has(word) || CHARACTERS.has(word) || (isPhysical && THINGS.has(word))) return true;
+  }
+  // "The dog next door is vicious", "the villain in the novel is cruel".
+  if (!COPULAS.has(normAt(sentence, first - 1))) return false;
+  return isLedBy(sentence, first, SUBJECTS_NOT_PRESENT) || (isPhysical && isLedBy(sentence, first, THINGS));
+}
+const LINKING = setOf('to towards toward with at about in on and or but when because so after for');
+const SUBJECTS_NOT_PRESENT = new Set([...ANIMALS, ...CHARACTERS]);
+
+/**
+ * Whether one of `heads` comes earlier in the sentence and still governs the word: "a chapter about a king
+ * and a lazy farmer". A pupil, or "and was", in between means that the writer has moved on.
+ */
+function isLedBy(
+  sentence: Sentence,
+  first: number,
+  heads: ReadonlySet<string>,
+  link: ReadonlySet<string> | null = null,
+): boolean {
+  let linked = link === null;
+  for (let at = first - 1; at >= Math.max(0, first - REACH); at -= 1) {
+    const token = sentence[at];
+    if (token === undefined) return false;
+    const word = token.norm;
+    if (isPronoun(token) || pupilReferenceLength(sentence, at) === 2 || MOVES_ON.has(word)) return false;
+    if (word === 'and' && at + 1 < first && !ARTICLES.has(normAt(sentence, at + 1))) {
+      if (!isListedQuality(sentence, at + 1, first)) return false;
+    }
+    if (link?.has(word) === true) linked = true;
+    // "Aggressive to the dog and rude": the animal is not what the sentence is about.
+    if (heads.has(word)) return linked && (link !== null || !isObject(sentence, at));
+  }
+  return false;
+}
+const MOVES_ON = setOf('but then when while because so before after until i we');
+const ARTICLES = setOf('a an the some');
+
+/** "Anger and verbal aggression", "about pirates and rude songs": no verb after the "and". */
+function isListedQuality(sentence: Sentence, from: number, first: number): boolean {
+  return first - from <= 1 && !COPULAS.has(normAt(sentence, from)) && !normAt(sentence, from).endsWith('ed');
+}
+
+function isObject(sentence: Sentence, at: number): boolean {
+  return [1, 2, 3].some((back) => TOWARDS.has(normAt(sentence, at - back)));
+}
+const TOWARDS = setOf('to towards toward with at hit kicked chased teased threw');
+
+const WORKS = setOf(
+  'story stories chapter book novel poem film movie clip documentary play text passage extract essay article ' +
+    'comic episode wrote read reading writing',
+);
+const ABOUT = setOf('about');
+const WORD_TASKS = setOf(
+  'synonym synonyms antonym antonyms definition meaning spelling spellings vocabulary objective',
+);
+const ROLES = setOf('play plays played playing act acted acting role dressed pretend pretending');
+
+/** The word comes from a story, a part in a play or a language task. */
+function isFromWork(sentence: Sentence, first: number): boolean {
+  if (isLedBy(sentence, first, WORKS, ABOUT) || isLedBy(sentence, first, WORD_TASKS)) return true;
+  // "The word on the board was defiant."
+  if (COPULAS.has(normAt(sentence, first - 1)) && isLedBy(sentence, first, WORD)) return true;
+  // "Play an aggressive shopkeeper", "act as a stroppy teenager", but not "acting like".
+  let at = first - 1;
+  if (!ARTICLES.has(normAt(sentence, at))) return false;
+  at -= 1;
+  if (normAt(sentence, at) === 'as') at -= 1;
+  // "Read the part of the nasty headteacher".
+  else if (normAt(sentence, at) === 'of' && /^(?:part|role)$/.test(normAt(sentence, at - 1))) {
+    return ROLES.has(normAt(sentence, at - 3)) || normAt(sentence, at - 3) === 'read';
+  } else if (normAt(sentence, at) === 'be' && normAt(sentence, at - 1) === 'to') at -= 2;
+  return ROLES.has(normAt(sentence, at));
+}
+const WORD = setOf('word');
+
+const DOCUMENTS = setOf(
+  'ehcp ehcps ehc plan plans iep assessment profile psychologist paediatrician therapist clinician camhs ' +
+    'consultant diagnosis checklist',
+);
+const LISTING = setOf(
+  'lists list listed names named identifies identified covers covered includes included refers referred ' +
+    'mentions mentioned notes noted records recorded describes says states',
+);
+const HEADINGS = setOf('score scores column heading category code medication prescribed diagnosis diagnosed');
+const NEEDS = setOf('need needs target targets');
+
+/** "The EHCP lists verbal aggression as a need": a category in a plan, a form or a diagnosis. */
+function isCategory(sentence: Sentence, first: number, after: number): boolean {
+  if (isLedBy(sentence, first, DOCUMENTS, LISTING) || isLedBy(sentence, first, HEADINGS)) return true;
+  // "Need type: verbal aggression", but not "needs to stop being rude".
+  if (NEEDS.has(normAt(sentence, 0)) && normAt(sentence, 1) !== 'to' && isLedBy(sentence, first, NEEDS))
+    return true;
+  for (let at = after; at < after + 6 && isJoined(sentence, at); at += 1) {
+    const word = normAt(sentence, at);
+    // "Violent behaviour is recorded on the form."
+    if (at > after && FILED.has(word) && /^(?:is|are|be)$/.test(normAt(sentence, at - 1))) return true;
+    if (word !== 'as') continue;
+    return sentence.slice(at + 1, at + 5).some(({ norm }) => NEEDS.has(norm));
+  }
+  return false;
+}
+
 /** The word names a subject or a category: "the policy on aggression", "logged as defiance". */
 function isTopic(sentence: Sentence, first: number, last: number): boolean {
   let after = last + 1;
+  // "Anger and aggression group", but not "a rude group of boys".
+  if (/(?:ion|ance)$/u.test(normAt(sentence, last)) && GROUPS.has(normAt(sentence, after))) return true;
   if (isJoined(sentence, after) && BEHAVIOUR.has(normAt(sentence, after))) after += 1;
   if (isJoined(sentence, after) && TOPIC_NOUNS.has(normAt(sentence, after))) return true;
+
+  if (isCategory(sentence, first, after)) return true;
 
   // A count from a behaviour log: "1x defiance".
   if (isJoined(sentence, first) && /^\d+x$/u.test(normAt(sentence, first - 1))) return true;
@@ -93,7 +227,8 @@ function isTopic(sentence: Sentence, first: number, last: number): boolean {
 export const SAYING = setOf(
   'said says saying stated states claimed claims reported reports explained explains alleged alleges ' +
     'confirmed confirms agreed agrees disclosed discloses whispered whispers wrote writes texted typed signed ' +
-    'replied sobbed mumbled shouted indicated revealed shared',
+    'replied sobbed mumbled shouted indicated revealed shared confided recalled recounted mentioned added insisted slip ' +
+    'messaged',
 );
 const FEELING = setOf('felt feels thought thinks');
 /** The same, but with a listener first: "told me he was rude", but not "told him rudely". */
@@ -225,6 +360,16 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
     if (word === 'sorry' && normAt(sentence, at + 1) === 'for') return true;
     // "Pupil B told him to stop being rude".
     if (TELLING.has(word) && tellerIsPupil(sentence, at) && isToldToStop(sentence, at, first)) return true;
+    // On a communication board: "used it to say dad horrible".
+    if ((SAYING.has(word) || word === 'say') && at === first - 2 && FAMILY.has(normAt(sentence, at + 1))) {
+      return true;
+    }
+    // "Described a nasty man", "said a rude man followed her", but not "said a rude word".
+    const isManner = /^(?:way|tone|manner)$/.test(normAt(sentence, first + 1));
+    if (DESCRIBING.has(word) && !isManner && !WRITERS.has(normAt(sentence, at - 1))) return true;
+    if ((SAYING.has(word) || TELLING.has(word)) && !WRITERS.has(normAt(sentence, at - 1))) {
+      if (sentence.slice(first + 1, first + 4).some(({ norm }) => PERSONS.has(norm))) return true;
+    }
     // "I felt he was rude" is still the writer's opinion.
     const feeling = FEELING.has(word) && !OPINION_HOLDERS.has(normAt(sentence, at - 1));
     if ((SAYING.has(word) || TELLING.has(word) || feeling) && hasNewSubject(sentence, at, first)) return true;
@@ -238,7 +383,14 @@ export const FAMILY = setOf(
     'grandfather grandmother boyfriend girlfriend partner',
 );
 /** "Talked about his uncle", "described her stepmum as cruel", "his account was". */
-export const TALKING = setOf('talked talks talking described describes spoke account');
+export const TALKING = setOf(
+  'talked talks talking described describes spoke account mentioned opened recalled',
+);
+const DESCRIBING = setOf('described describes');
+/** People outside school whom a child may tell somebody about. */
+export const PERSONS = setOf(
+  'man men woman women lady guy stranger strangers someone somebody neighbour coach driver babysitter',
+);
 const WRITERS = setOf('i we');
 const BECOMING = setOf('gets get got');
 const ADVERBS = setOf('so very really always often sometimes also just quite');
@@ -297,7 +449,11 @@ function isFamilyAccount(sentence: Sentence, first: number, last: number): boole
     if (DETERMINERS.has(normAt(sentence, at))) at += 1;
     // "Her mum's boyfriend", "her older brother".
     const named = sentence.slice(at, Math.min(at + 2, first)).some(({ norm }) => FAMILY.has(norm));
-    if (named || familyInClause) return carriesOn(sentence, first, last);
+    // "Mum said that he is always angry at home and is violent to his sister".
+    const isRelativeNow =
+      FAMILY.has(normAt(sentence, verb - 1)) &&
+      sentence.slice(clause, first).some(({ norm }) => norm === 'is' || norm === 'are');
+    if (named || familyInClause || isRelativeNow) return carriesOn(sentence, first, last);
     // "She told me she was scared and he was violent": a pupil's account, though not of family.
     if (
       tellerIsPupil(sentence, verb) &&
@@ -308,6 +464,11 @@ function isFamilyAccount(sentence: Sentence, first: number, last: number): boole
     }
   }
   return false;
+}
+
+/** Whether any listed word is in the sentence, whoever used it. */
+export function hasJudgement(sentence: Sentence): boolean {
+  return findPhrases(sentence, BUILT_IN_INDEX).length > 0;
 }
 
 const LABELS = ['in my opinion', 'in my professional opinion', 'in my view'];
@@ -359,6 +520,8 @@ export const judgementWord: Rule = {
         if (
           isLiteral(sentence, first, last, value) ||
           isTopic(sentence, first, last) ||
+          describesOther(sentence, first, last) ||
+          isFromWork(sentence, first) ||
           isNegated(sentence, first, value.followsObject) ||
           isReported(sentence, first, value.followsObject) ||
           isFamilyAccount(sentence, first, last) ||

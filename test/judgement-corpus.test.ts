@@ -166,7 +166,7 @@ Pupil A used an [[intimidating stare]] at the younger pupils.
 Pupil A was [[picking on]] a Year 7 by the bike shed.
 Pupil A picked on the scab and it bled. Plaster applied.
 Pupil A rolled his eyes, tutted and dropped his planner on my desk.
-Pupil A was {{a nightmare}} on the coach.
+Pupil A [[was a nightmare]] on the coach.
 Pupil A walked purposefully to the front and wrote the answer on the board.
 Pupil A was cutting with scissors and cut a chunk of Pupil B's hair.
 Pupil A did not deliberately trip Pupil B, his bag strap was across the aisle.
@@ -188,7 +188,7 @@ Pupil A pushed past the TA in the doorway and [[sulked]] in the cloakroom.
 Circle time about unkind words was planned after the incident.
 We read a story about a bully and Pupil A shouted out several times.
 Pupil A walked in, [[smirked]] at Pupil B and sat down.
-In drama Pupil A had to play an <<aggressive>> shopkeeper and pushed Pupil B harder than rehearsed.
+In drama Pupil A had to play an aggressive shopkeeper and pushed Pupil B harder than rehearsed.
 Pupil A lost his temper card on the field so used a verbal signal instead.
 Pupil A was told to line up. He was [[messing around]] with Pupil B and stood on her foot.
 Yr 9 set 4. Pupil A had his headphones in, asked 4 times to remove. C3 issued.
@@ -278,7 +278,7 @@ Pupil A masks all day then releases at home, mum says he had a massive tantrum a
 Pupil A was in a huddle with 3 others looking at a phone. When I walked over he put it in his pocket.
 Y10 girls vaping in the toilets, one was [[mouthy]] with me when I asked them to leave.
 Pupil A gave a false name to the member of staff on duty.
-Pupil A lied about where he had been.
+Pupil A [[lied about]] where he had been.
 Pupil A lied down on the floor and would not get up for the fire drill.
 Pupil A is in a low mood. He has said he does not want to be here. DSL told straight away.
 Pupil A was wound up after the match and shouted across the yard.

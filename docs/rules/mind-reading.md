@@ -65,6 +65,8 @@ Mum rang the office. She was worried about the trip.
 - Everything after "said", "told me", "explained", "signed" and similar in the same sentence is taken as
   someone else's account. "He said no and was angry" is missed for that reason. "I said", "told him to"
   and "was told off" do not count.
+- An openly labelled account ("In Pupil A's words, ...", or the list under "Pupil A said:") is left alone. See
+  [judgement-word](judgement-word.md).
 - Other reporting or hedging words ("asked if", "appeared", "I think") cover the next three words. A comma,
   "and", "but" or "so" ends that reach.
 - "She" and "he" are taken to be an adult if the last person mentioned was one: "Mum rang. She was

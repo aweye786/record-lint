@@ -48,6 +48,9 @@ I reminded Pupil A to always walk in the corridor.
 He can always come and talk to me.
 Pupil A ran to the back gate, which is always locked.
 The register shows they have never been late.
+Pupil A never eats nuts because of an allergy.
+Pupil A is always supported by a one-to-one.
+Pupil A always wears a medical band.
 ```
 
 ## Limits
@@ -57,6 +60,8 @@ The register shows they have never been late.
 - "Constantly", "all the time", "every time" and similar near a past-tense verb are read as part of one
   incident. "He was constantly late" is missed for that reason. "Always" is flagged in any tense.
 - "Must never", "should always", "to always" and "can always" are read as instructions or plans.
-- Standing facts are flagged: "he always wears a medical band". Leave them if they are right.
+- Standing facts are left alone when the sentence gives a health, disability or faith reason, or names an aid, medicine,
+  a supporting adult or a routine such as a taxi home. Other standing facts are flagged. Leave them if they are right.
+- For the same reason a general claim is missed when a condition follows it: "he always shouts out because of his ADHD".
 - Family members and common school roles are recognised as people other than the pupil. Others may not be.
 - Anything after a reporting verb in the same sentence, or after "the register shows", is left alone.
