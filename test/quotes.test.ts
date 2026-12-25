@@ -69,6 +69,10 @@ const SPEECH_ONLY: readonly [string, string][] = [
   ['opening glued to a word', "Pupil A said'you are rude' to me."],
   ['closing glued to a word', "Pupil A said 'you are rude'and left."],
   ['inch mark inside speech', 'Pupil A said "the 5" ruler is rude" to me.'],
+  ['a dropped letter that is not in the table', "Pupil A said 'wi' you, rude kids' and left."],
+  ['a dropped letter, closing before a full stop', "Pupil A said 'gi' it here, you rude lot'."],
+  ['a dropped letter, with a possessive in between', "Pupil A said 'wi' the boys' rude mates' and left."],
+  ['a dropped letter, curly marks', 'Pupil A said ‘ha’ you seen these rude kids’, then left.'],
   [
     'a stray mark before a double quotation that runs on',
     'x \'y said "the boys\' bags, you rude lot.\n\nGo." and left.',
@@ -104,6 +108,19 @@ describe("the writer's words around speech are checked", () => {
       `Pupil A took 'em, was rude and said "the boys' bags".`,
     ],
     ['after an elision, before speech', "Pupil A took 'em, was rude and said 'no'."],
+    ['after a short quotation, before a possessive', "Pupil A said 'no' and was rude to the boys' friends."],
+    [
+      'before two possessives joined by and',
+      "Pupil A said 'no' and was rude by the girls' and boys' lockers.",
+    ],
+    [
+      'before two possessives with an article',
+      "Pupil A said 'no' and was rude near the pupils' and the teachers' doors.",
+    ],
+    [
+      'after punctuated speech, before a bare possessive',
+      "Pupil A said 'no.' He was rude. It was the boys'.",
+    ],
     ['between an elision and two quotations', "Pupil A took 'em, said 'no', was rude and said 'stop'."],
     ['after quoted speech with inner quotes', 'Pupil A said "he said "no" to me" and was rude.'],
     ['in the next paragraph', 'Pupil A said "go away\n\nPupil A was rude.'],
@@ -177,6 +194,16 @@ describe('known limits of the scanner', () => {
     expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
   });
 
+  it('over-quotes: a possessive with nothing after it can end an earlier quotation', () => {
+    const text = "he said 'no' and was rude. It was the boys'.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it('under-quotes: a dropped letter, where a noun could follow the last mark', () => {
+    const text = "he said 'wi' you, rude kids' loudly.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
   it('under-quotes: an opening mark glued to a word, with a closer after s', () => {
     expect(flagged(`${AT}he said'very rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
   });
@@ -191,7 +218,6 @@ describe('known limits of the scanner', () => {
 
   it.each([
     ['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."],
-    ['a dropped letter that is not in the table', "he said 'wi' you, rude kids' and left."],
     ['a possessive in the first of two paragraphs', "he said 'the boys' ball.\n\nyou rude kids' and left."],
   ])('under-quotes: %s', (_, text) => {
     expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);

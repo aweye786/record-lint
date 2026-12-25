@@ -43,6 +43,17 @@ const ELISION =
   /^(?:(?:em|cause|cos|coz|til|till|bout|round|n|twas|tis|ere|ave|e|er|im)(?![\p{L}\p{N}])|\d\ds?(?!\p{N}))/iu;
 /** Word endings after which a trailing apostrophe is often not a closing quote. */
 const TRAILING_APOSTROPHE_WORD = /(?:s|in|(?<![\p{L}\p{N}])(?:o|an|th|y))$/iu;
+/** Another word straight after. */
+const WORD_FOLLOWS = /^\s+[\p{L}\p{N}]/u;
+/**
+ * What can follow the end of speech but not a possessive: the end of the
+ * paragraph, punctuation, or a word that cannot start the thing possessed.
+ * "The boys' and girls' toilets" is the exception to the last of these.
+ */
+const NOTHING_POSSESSED =
+  /^(?:\s*(?:$|[.,;:!?…()[\]–—])|\s+(?:-|(?:and|or)(?!\s+(?:(?:the|his|her|their)\s+)?\p{L}+['’])|(?:but|then|so|when|while|before|after|as|because|to|at|in|on|from|with|he|she|they|i|we|it)(?![\p{L}\p{N}'’-])))/iu;
+/** Enough text after a mark to judge it by. */
+const LOOK_AHEAD = 40;
 
 function characterBefore(text: string, offset: number): string {
   if (offset === 0) return '';
@@ -212,6 +223,18 @@ function doubleCutBy(marks: readonly Mark[], from: number, closer: number, lastD
   return -1;
 }
 
+/**
+ * Whether a mark that closed a quotation might have been a dropped letter, as in
+ * wi' you: a letter before it and more words straight after. After punctuation
+ * (rude.') there is no letter to have dropped.
+ */
+function mightBeDroppedLetter(text: string, offset: number): boolean {
+  return (
+    WORD_CHARACTER.test(characterBefore(text, offset)) &&
+    WORD_FOLLOWS.test(text.slice(offset + 1, offset + LOOK_AHEAD))
+  );
+}
+
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
 function isBenignApostrophe(text: string, mark: Mark): boolean {
   return mark.family === 'single' && (mark.ambiguous || /\p{N}/u.test(characterBefore(text, mark.offset)));
@@ -244,13 +267,24 @@ function scanParagraph(
   // Elisions before this index are inside speech already found, or have nothing to
   // close them. This stops a run of them searching the same marks again and again.
   let settledElisionsBefore = 0;
+  /** Offset of the last closing mark of a single quotation that might not be one, or -1. */
+  let loose = -1;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
 
     if (mark.direction === 'close') {
-      if (!continued && isBenignApostrophe(text, mark)) continue;
+      if (!continued && isBenignApostrophe(text, mark)) {
+        const after = text.slice(mark.offset + 1, Math.min(mark.offset + LOOK_AHEAD, paragraph.end));
+        if (loose !== -1 && mark.family === 'single' && NOTHING_POSSESSED.test(after)) {
+          // "wi' you, rude kids' and left": this is no possessive, so it is the
+          // real end of the speech, and the earlier mark was a dropped letter.
+          quoted.push({ start: loose, end: mark.offset + 1 });
+          loose = -1;
+        }
+        continue;
+      }
       // The opening mark is missing, so anything earlier may be speech.
       unmatched.push(mark.offset);
       quoted.push({ start: paragraph.start, end: mark.offset + 1 });
@@ -275,7 +309,9 @@ function scanParagraph(
     }
 
     if (closer !== -1) {
-      quoted.push({ start: mark.offset, end: (marks[closer] as Mark).offset + 1 });
+      const end = (marks[closer] as Mark).offset;
+      quoted.push({ start: mark.offset, end: end + 1 });
+      if (mark.family === 'single') loose = mightBeDroppedLetter(text, end) ? end : -1;
       const cut = mark.family === 'single' ? doubleCutBy(marks, index, closer, lastCloser.double) : -1;
       // Read on from the double quotation that was cut, so that all of it is quoted.
       index = cut === -1 ? closer : cut - 1;

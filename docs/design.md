@@ -62,6 +62,13 @@ paired by family (single or double), not by glyph, because word processors and p
 | After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred. |
 | The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                |
 
+**A closing mark that might not be one.** In `'wi' you, rude kids' and left` the mark after `wi` looks
+like the end of the speech, and the one after `kids` like a possessive. Two facts settle it. A mark with
+a letter before it and more words straight after may stand for a dropped letter. A mark followed by
+punctuation, the end of the paragraph or a word such as `and` has nothing to possess. Where both hold, the
+quotation runs on to the second mark. `'no' and was rude to the boys' friends` is left alone, because
+`friends` can be possessed.
+
 **Double quotations are not cut.** Single marks are the less reliable of the two. If a pair of them ends
 part way through a double quotation, or before a double quotation that runs on into another paragraph, the
 double quotation is still read and protected to its own end.
@@ -138,6 +145,7 @@ Each of these is reported although it arguably should not be.
 | `He said he would stop and he always shouts.`           | Everything after a reporting verb is left alone by absolute-language. |
 | `Pupil A said 'yes' and was rude to the boys' friends.` | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
 | `Pupil A gave 'em back, was rude and took boys' bags.`  | `'em` could open a quote, and `boys'` could close it.                 |
+| `Pupil A said 'no', was rude. It was the boys'.`        | Nothing follows `boys'`, so it is read as the end of the speech.      |
 | `Pupil A scored 2.15 metres.`                           | Read as a time, which silences vague-time.                            |
 | `Pupil A kicked off the whole lesson.`                  | \"The\" after \"kicked off\" is taken to mean a literal use.          |
 
@@ -152,8 +160,8 @@ These are the cases found where the scanner checks text that is speech. They are
   checked. The two marks are reported as unmatched.
 - An opening single mark glued to the word before it, where the closing mark follows a word ending in `s`
   (`he said'very rude kids'`).
-- A letter dropped from a word that is not in the apostrophe table, in speech that ends like a possessive
-  (`'wi' you, rude kids'`). The speech appears to close at `wi'`.
+- A letter dropped from a word that is not in the apostrophe table, where the speech ends like a
+  possessive and more words follow that a possessive could own (`'wi' you, rude kids' loudly`).
 - Speech over two paragraphs in single marks, where the first paragraph holds a word such as `boys'`
   (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
 - Speech that opens with a shortening and holds a quotation that could end in more than one place, such
