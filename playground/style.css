@@ -73,8 +73,8 @@ body {
 .wrap {
   max-width: 72rem;
   margin: 0 auto;
-  padding-right: max(1.25rem, env(safe-area-inset-right));
-  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(min(1.25rem, 7vw), env(safe-area-inset-right));
+  padding-left: max(min(1.25rem, 7vw), env(safe-area-inset-left));
 }
 
 h1,
@@ -197,7 +197,7 @@ textarea {
 button {
   min-height: 2.875rem;
   max-width: 100%;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem min(1rem, 6vw);
   border: 1.5px solid var(--action);
   border-radius: 0.5rem;
   background: transparent;
@@ -310,6 +310,11 @@ sup {
   user-select: none;
 }
 
+/* For a moment, while main.ts finds where a mark sits in the box. */
+.measuring sup {
+  display: none;
+}
+
 #findings {
   padding: 0;
   list-style: none;
@@ -387,9 +392,9 @@ footer :focus-visible {
 }
 
 dialog {
-  width: min(24rem, calc(100% - 2.5rem));
-  padding: 1.5rem;
-  border: 0;
+  width: min(24rem, 100% - min(2.5rem, 14vw));
+  padding: min(1.5rem, 8vw);
+  border: 1px solid var(--edge);
   border-radius: 0.75rem;
   background: var(--paper);
   color: var(--ink);
@@ -420,7 +425,8 @@ dialog::backdrop {
 }
 
 @media (forced-colors: active) {
-  mark {
+  mark.error,
+  mark.warning {
     forced-color-adjust: none;
     background: Canvas;
     color: CanvasText;
