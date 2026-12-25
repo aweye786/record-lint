@@ -11,7 +11,7 @@ const NEGATORS = new Set(
 /** Words that may sit between a negator and what it negates: "was not being at all rude". */
 const FILLERS = new Set(
   (
-    'a an the at all in any way being very particularly overly physically verbally outwardly really that ' +
+    'a an the at all in any way be been being very particularly overly physically verbally outwardly really that ' +
     'deliberately intentionally act acted behave behaved seem seemed appear appeared become became get got ' +
     'do it this'
   ).split(' '),

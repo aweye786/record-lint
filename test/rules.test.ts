@@ -94,6 +94,18 @@ describe('judgement-word', () => {
   });
 });
 
+describe('judgement-word negation through "be"', () => {
+  it.each([
+    'He has not been rude.',
+    'He had never been aggressive.',
+    'She was told to wait and not be rude.',
+    "He won't be violent.",
+    'She has not been at all rude.',
+  ])('does not flag: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+});
+
 describe('mind-reading', () => {
   it.each(EMOTIONS)('flags "was %s"', (emotion) => {
     expect(flagged(`${AT}he was ${emotion}.`, 'mind-reading')).toEqual([`he was ${emotion}`]);
