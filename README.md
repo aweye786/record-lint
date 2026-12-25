@@ -8,6 +8,8 @@ deterministic, tested checks: the same text always gives the same result, nothin
 words inside quotation marks are treated as what someone said and are not checked. The
 [cases where quote detection fails](docs/design.md#known-quoting-failures) are listed.
 
+**[Try it in your browser](https://aweye786.github.io/record-lint/)**, with nothing to install.
+
 ## Example
 
 The record, which is invented:
@@ -85,6 +87,27 @@ const diagnostics = lint('At 10:15 Pupil A was defiant.', {
 `lint` is pure: no input or output, and no state between calls. `offset` and `length` are UTF-16 code
 units. `line` and `column` are 1-based, with columns counted in code points.
 
+## Playground
+
+The [browser page](https://aweye786.github.io/record-lint/) is for people who do not use a command line. Paste
+a record and the findings appear as you type, underlined and numbered in a copy of the text. It uses the
+default rules, so `possible-name` is off.
+
+It runs the same compiled modules as the command line; a test compares the two byte for byte. After the page
+has loaded it makes no requests and stores nothing. Its content security policy tells the browser to block
+scripts from other sites and background connections. It cannot guard against browser extensions or anything
+else on your computer.
+
+To build it and serve it locally (it does not work opened straight from disk):
+
+```sh
+npm run build:site                      # writes site/
+python3 -m http.server --directory site --bind 127.0.0.1
+```
+
+The source is in [`playground/`](playground/). There is no bundler and no framework. Pushes to `main` publish
+it with [GitHub Pages](.github/workflows/pages.yml).
+
 ## Rules
 
 | Rule                                                   | Default | Flags                                                                                    |
@@ -137,7 +160,8 @@ npm run lint          # ESLint with type information
 npm run format:check  # Prettier
 npm run typecheck
 npm run build
-npm test              # builds first, then runs Vitest
+npm run build:site    # the browser playground, into site/
+npm test              # builds both first, then runs Vitest
 npm run bench
 ```
 

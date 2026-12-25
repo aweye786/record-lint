@@ -16,6 +16,7 @@ npm run lint
 npm run format:check
 npm run typecheck
 npm run build
+npm run build:site
 npm test
 ```
 
