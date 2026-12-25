@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { lint, RULE_IDS } from '../src/lint.js';
+import { continuedAccounts } from '../src/rules/accounts.js';
+import { parseDocument } from '../src/text/document.js';
 import { scanQuotes } from '../src/text/quotes.js';
 import type { Diagnostic, LintOptions } from '../src/types.js';
 import { random, type Random } from './random.js';
@@ -294,6 +296,78 @@ describe('properties over arbitrary input', () => {
   });
 });
 
+/** Words that start, carry on and end somebody's account, in no order that makes sense. */
+const ACCOUNT_WORDS = (
+  'Pupil A B I he she they his her mum dad uncle J.S. Mrs K said says told me that asked I we heard from by account ' +
+  'statement of in words what as put it own version note email rang came to tell according per know let was were is ' +
+  'had always rude violent on purpose and but then which when At 10.15 9 DSL logged this not wanted staff class'
+).split(' ');
+const ACCOUNT_MARKS = [
+  ...[
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    '. ',
+    ', ',
+    ': ',
+    ' - ',
+    '; ',
+    '? ',
+    '\n',
+    '\n\n',
+    '\n- ',
+    '\r\n',
+    ':\n',
+    '...',
+  ],
+  ...[' "', '" ', " '", '(', ')', '\u0000', '\u2014', '.', '\t'],
+];
+
+describe("properties over other people's accounts", () => {
+  const mix = (r: Random): string => {
+    const text = r.times(0, 40, () => r.pick(ACCOUNT_WORDS) + r.pick(ACCOUNT_MARKS)).join('');
+    // Often cut off part way through a word.
+    return r.int(2) === 0 ? text : text.slice(0, r.int(text.length + 1));
+  };
+
+  it('never throws, and gives spans that are in order, separate, not empty and in bounds', () => {
+    let count = 0;
+    forEachCase(
+      (r) => (r.int(5) === 0 ? soup(r) : mix(r)),
+      (text, seed) => {
+        let previousEnd = 0;
+        for (const { start, end } of continuedAccounts(parseDocument(text))) {
+          expect(start, `seed ${String(seed)}: ${JSON.stringify(text)}`).toBeGreaterThanOrEqual(previousEnd);
+          expect(end, `seed ${String(seed)}: ${JSON.stringify(text)}`).toBeGreaterThan(start);
+          previousEnd = end;
+          count += 1;
+        }
+        expect(previousEnd).toBeLessThanOrEqual(text.length);
+        expect(() => lint(text, EVERY_RULE)).not.toThrow();
+      },
+    );
+    // Otherwise this would prove nothing.
+    expect(count).toBeGreaterThan(1000);
+  });
+});
+
+describe('cost of accounts', () => {
+  it.each([
+    'Pupil A said he ',
+    'he told me, he was, ',
+    'the account of ',
+    'it came out ',
+    'I asked and he said, ',
+    'J.S. ',
+  ])('stays roughly linear for "%s"', (unit) => {
+    const started = performance.now();
+    lint(unit.repeat(20_000), EVERY_RULE);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});
+
 describe('cost', () => {
   it.each([
     ['unclosed openers', "'a "],
@@ -313,6 +387,18 @@ describe('cost', () => {
     lint(unit.repeat(40_000), EVERY_RULE);
     // Generous: a quadratic path takes minutes at this size.
     expect(performance.now() - started).toBeLessThan(5000);
+  });
+});
+
+describe('cost of single marks that cut into double quotations', () => {
+  // One closing double mark at the end once made every opening one search the whole paragraph.
+  it.each([
+    ['with one mark to close them', `${`'a "b' `.repeat(60_000)}x"`],
+    ['with many marks to close them', `'a "b' `.repeat(30_000) + 'x" '.repeat(60_000)],
+  ])('stays roughly linear %s', (_, text) => {
+    const started = performance.now();
+    scanQuotes(text);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 
