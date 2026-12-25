@@ -1,7 +1,13 @@
-import type { Document, Sentence } from '../text/document.js';
+import type { Document, Sentence, Token } from '../text/document.js';
 import type { Span } from '../text/paragraphs.js';
 import { FAMILY, hasJudgement, PERSONS, SAYING, TALKING, TELLING } from './judgement-word.js';
-import { isObjectPronoun, isPronoun, pupilReferenceLength } from './subjects.js';
+import {
+  endsWithSpeaker,
+  isInstruction,
+  isObjectPronoun,
+  isPronoun,
+  pupilReferenceLength,
+} from './subjects.js';
 
 const setOf = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 const WRITERS = setOf('i we');
@@ -54,7 +60,7 @@ const GENDER: ReadonlyMap<string, Gender> = new Map([
 
 const norm = (sentence: Sentence, at: number): string => sentence[at]?.norm ?? '';
 /** "Mum's boyfriend" names a relative too. */
-const relative = (word: string): string => word.replace(/'s$/, '');
+const relative = (word: string): string => word.replace(/'(?:s|re|d|ve|ll)$/, '');
 const isRelative = (word: string): boolean => FAMILY.has(relative(word));
 
 /** What is known about an account while it is being carried on. */
@@ -97,8 +103,26 @@ function afterColon(sentence: Sentence, visible: string): number {
   return -1;
 }
 
+const SOURCE_WORD = /^from$/;
+/** "From the TA's notes", but not "From my notes". */
+function isTakenFrom(before: readonly Token[]): boolean {
+  return (
+    before.some(({ norm: word }) => SOURCE_WORD.test(word)) &&
+    !before.some(({ norm: word }) => /^(?:my|our)$/.test(word))
+  );
+}
+
 /** "Pupil A's account", "in her own words", "what Pupil A told me", "as Pupil A put it". */
 function labelEnd(sentence: Sentence, colon: number): number {
+  // "Statement from Pupil F, taken 14:05:", "From the TA's notes:".
+  const isFrom = sentence
+    .slice(0, Math.max(0, colon))
+    .some(
+      ({ norm: word }, at) =>
+        (at < 4 && ACCOUNT_NOUNS.has(word) && /^(?:from|of|by)$/.test(norm(sentence, at + 1))) ||
+        (word === 'notes' && isTakenFrom(sentence.slice(Math.max(0, at - 4), at))),
+    );
+  if (isFrom) return colon;
   for (const [at, token] of sentence.entries()) {
     // "In her exact words".
     const back = /^(?:exact|own|actual)$/.test(norm(sentence, at - 1)) ? 2 : 1;
@@ -217,6 +241,107 @@ function headedBlock(sentence: Sentence, visible: string): number {
   return endOfBlock(visible, last.end + heading[0].length);
 }
 
+/** What an "and", "but" or "then" is followed by when the writer takes over: "said no and was rude". */
+const WRITER_VERB =
+  /^(?:was|were|is|are|had|has|then|left|got|did|began|became|ran|went|threw|hit|told|said|still|just|continued|(?:\p{L}{2,}ed))$/u;
+const JOINS = setOf('and but then so before while');
+const CLAUSE = setOf("that was were is are been being be had has always never keeps there it's");
+const TELLS = setOf('according');
+/** "They feel the school does not care": an opinion that is openly theirs. */
+const HOLDING = setOf('feel feels believe believes');
+const CONTACT = setOf('phone phoned rang emailed texted messaged email voicemail');
+
+/** "Dad on phone, he feels", "Per J, he", "Nan let the office know that". */
+function isOtherSource(sentence: Sentence, at: number): boolean {
+  const word = norm(sentence, at);
+  if (word === 'per') {
+    return at < 4 && (isRelative(norm(sentence, at + 1)) || pupilReferenceLength(sentence, at + 1) > 0);
+  }
+  if (word === 'know') {
+    return sentence
+      .slice(Math.max(0, at - 5), at)
+      .some(({ norm: before }, step, near) => /^let(?:s|ting)?$/.test(before) && !isWriterAt(near, step - 1));
+  }
+  // "Mum rang and Pupil A was rude to her".
+  if (norm(sentence, at + 1) === 'and' && pupilReferenceLength(sentence, at + 2) > 1) return false;
+  if (!CONTACT.has(word) || /^(?:by|as|because|to)$/.test(norm(sentence, at + 1))) return false;
+  return (
+    [1, 2, 3].some((step) => isRelative(norm(sentence, at - step))) &&
+    !/^(?:was|were|i|we)$/.test(norm(sentence, at - 1))
+  );
+}
+
+function isWriterAt(tokens: readonly Token[], at: number): boolean {
+  return WRITERS.has(tokens[at]?.norm ?? '');
+}
+
+/** Where an account in a sentence may end, so that a long sentence stays cheap. */
+const LOOK_AHEAD = 12;
+
+/**
+ * Index from which the sentence is what somebody else said, however it is put, or -1: "Parent email
+ * stating that X is being ...", "E and F both say R tripped them". It ends where the writer takes over.
+ */
+function reportedClause(sentence: Sentence): { from: number; to: number } | null {
+  const verb = sentence.findIndex(({ norm: word }, at) => {
+    if (TELLS.has(word) || isOtherSource(sentence, at)) return true;
+    if (!SAYING.has(word) && !TELLING.has(word) && !HOLDING.has(word)) return false;
+    if (word === 'asked' || word === 'asks' || word === 'slip' || word === 'signed') return false;
+    const before = norm(sentence, at - 1);
+    if (WRITERS.has(before) || /^(?:i|we)'/.test(before) || isInstruction(sentence, at)) return false;
+    // "I can't believe he was rude" is the writer's own.
+    if (HOLDING.has(word) && WRITERS.has(norm(sentence, at - 2))) return false;
+    const after = sentence[at + 1];
+    // "When told, he was" and "was agreed to be moved as he was" are the writer's own.
+    if (TELLING.has(word) && after?.joiner === 'punctuation' && isPronoun(after)) return false;
+    if (PASSIVES.has(before) && !/^(?:that|by)$/.test(after?.norm ?? '')) return false;
+    // A time may come between: "told me at 12.50 that he".
+    return sentence.slice(at + 1, at + LOOK_AHEAD).some((token, step) => {
+      if (token.norm === 'that') return isClauseAfter(sentence, at + step + 1);
+      const next = sentence[at + step + 2];
+      return (
+        CLAUSE.has(token.norm) || (next !== undefined && step < 4 && isSubjectOf(sentence, at + step + 1))
+      );
+    });
+  });
+  if (verb === -1) return null;
+  // "Dad on phone 3.50, he feels that": here the pronoun is the caller.
+  const isSource = isOtherSource(sentence, verb);
+  let to = sentence.length;
+  for (let at = verb + 2; at < sentence.length; at += 1) {
+    const before = norm(sentence, at - 1);
+    // "Told the TA she was fat, which was cruel."
+    const isPause = sentence[at]?.joiner === 'punctuation';
+    const takesOver = JOINS.has(before) && WRITER_VERB.test(norm(sentence, at));
+    // "Told me he was leaving, he was aggressive with the door."
+    const isNewClause = !isSource && isPause && isPronoun(sentence[at] as Token) && verb + 2 < at;
+    if (takesOver || isNewClause || (isPause && norm(sentence, at) === 'which')) {
+      to = at;
+      break;
+    }
+  }
+  // "Explained rudely that he was busy": the account starts after "that".
+  const that = sentence.slice(verb + 1, verb + 6).findIndex(({ norm: word }) => word === 'that');
+  const isHow =
+    that > 0 && sentence.slice(verb + 1, verb + 1 + that).some(({ norm: word }) => word.endsWith('ly'));
+  return { from: isHow ? verb + 2 + that : verb + 1, to };
+}
+
+/** "Said that he was", but not "said that in a rude tone". */
+function isClauseAfter(sentence: Sentence, that: number): boolean {
+  const next = sentence[that + 1];
+  return next !== undefined && next.joiner !== 'punctuation' && !/^(?:in|to|at|with|and|so)$/.test(next.norm);
+}
+
+/** "R tripped", "he hurt", "her mum hits": somebody, and then a verb. */
+function isSubjectOf(sentence: Sentence, at: number): boolean {
+  if (/^(?:to|at|for|with|off)$/.test(norm(sentence, at - 1))) return false;
+  const isOwned = DETERMINERS.has(norm(sentence, at)) && isRelative(norm(sentence, at + 1));
+  const length = isOwned ? 2 : isRelative(norm(sentence, at)) ? 1 : pupilReferenceLength(sentence, at);
+  const verb = norm(sentence, at + length);
+  return length > 0 && /(?:ed|ly|s|hit|hurt|bit|threw|took|kept|made|did|got|put|ran|went)$/.test(verb);
+}
+
 /** "Pupil A told me about his uncle": someone other than the writer speaks about family, home or a stranger. */
 function opensAccount(sentence: Sentence): boolean {
   // Found once, so that a long sentence full of such verbs stays cheap.
@@ -257,7 +382,7 @@ function carriesAccount(sentence: Sentence, account: Account): boolean {
   const word = norm(sentence, start);
   if (isRelative(word) || (PRONOUNS.has(word) && isRelative(norm(sentence, start + 1)))) return true;
   if (account.loose) return false;
-  if (PRONOUNS.has(word)) return true;
+  if (PRONOUNS.has(relative(word))) return true;
   // "The man was rude", "My uncle is cruel", "A rude man shouted at her".
   const who = sentence.slice(start + 1, start + 4);
   if (DETERMINERS.has(word) && who.some((token) => isRelative(token.norm) || PERSONS.has(token.norm))) {
@@ -265,7 +390,7 @@ function carriesAccount(sentence: Sentence, account: Account): boolean {
   }
   // "At the weekend he was violent", but not "At lunch he was rude".
   return (
-    account.strong &&
+    (account.strong || sentence.some((token) => PRESENT.has(token.norm))) &&
     LEAD_INS.has(norm(sentence, 0)) &&
     sentence.slice(1, 6).some((token) => isPronoun(token) || isRelative(token.norm)) &&
     !sentence.some(({ norm: other, raw }) => SCHOOL.has(other) || /\d/.test(raw))
@@ -304,6 +429,34 @@ function writerIsBack(sentence: Sentence, account: Account, next: Sentence | und
   return !(follows && next.some((token, at) => HARM.has(token.norm) || isObjectPronoun(next, at)));
 }
 
+/** "I asked what he meant": the writer's question, after which the account goes on. */
+function isQuestion(sentence: Sentence): boolean {
+  return (
+    WRITERS.has(norm(sentence, 0)) &&
+    norm(sentence, 1) === 'asked' &&
+    !sentence.slice(2, 8).some(({ norm: word }) => word === 'to')
+  );
+}
+
+function pushClause(spans: Span[], sentence: Sentence): void {
+  const first = sentence[0];
+  const last = sentence.at(-1);
+  // Speech, and then "and that her uncle is violent".
+  const isRest =
+    /^(?:and|but)$/.test(norm(sentence, 0)) &&
+    norm(sentence, 1) === 'that' &&
+    !/^(?:was|is|made|kind|sort|type|behaviour)$/.test(norm(sentence, 2));
+  if (first !== undefined && last !== undefined && (isRest || endsWithSpeaker(sentence))) {
+    spans.push({ start: first.start, end: last.end });
+    return;
+  }
+  const clause = reportedClause(sentence);
+  const from = clause === null ? undefined : sentence[clause.from];
+  const to = clause === null ? undefined : sentence[clause.to - 1];
+  if (from !== undefined && to !== undefined && from.start < to.end)
+    spans.push({ start: from.start, end: to.end });
+}
+
 /**
  * The parts of a record that are somebody's account: "In Pupil A's words, ...", the list under
  * "Pupil A said:", and the sentences that carry on an account of home, as in "Pupil A told me about his
@@ -337,8 +490,10 @@ export function continuedAccounts({ sentences, visible }: Document): Span[] {
       note(account, sentence, true);
       const from = sentence[label];
       if (from !== undefined) spans.push({ start: from.start, end: last.end });
-    } else {
+      else pushClause(spans, sentence);
+    } else if (account === null || !isQuestion(sentence)) {
       account = null;
+      pushClause(spans, sentence);
     }
     const block = headedBlock(sentence, visible);
     if (block !== -1) {

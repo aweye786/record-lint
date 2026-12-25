@@ -54,6 +54,8 @@ const NOTE_CLEAN = 'It has nothing to suggest. That does not mean the record is 
 let checked = '';
 let shown: readonly Diagnostic[] = [];
 let timer: number | undefined;
+/** Whether a finger or mouse button is down. */
+let isPressed = false;
 /** What to do if the person agrees to lose what they typed. */
 let agreed: (() => void) | undefined;
 let askedAt = 0;
@@ -203,10 +205,20 @@ function replacing(question: string, answer: string, action: () => void): void {
   confirm.showModal();
 }
 
+function updateSoon(): void {
+  if (isPressed) timer = window.setTimeout(updateSoon, DELAY_MS);
+  else update();
+}
+
 record.addEventListener('input', () => {
   window.clearTimeout(timer);
-  timer = window.setTimeout(update, DELAY_MS);
+  timer = window.setTimeout(updateSoon, DELAY_MS);
 });
+// Redrawing the notes under a finger that is still down would lose its tap.
+document.addEventListener('pointerdown', () => (isPressed = true));
+for (const end of ['pointerup', 'pointercancel']) {
+  document.addEventListener(end, () => (isPressed = false));
+}
 names.addEventListener('change', update);
 check.addEventListener('click', showNotes);
 example.addEventListener('click', () => {

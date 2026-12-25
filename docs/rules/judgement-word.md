@@ -44,6 +44,8 @@ Pupil A lied to me about the phone.
 Pupil A is spoilt.
 Pupil A was threatening towards the caretaker.
 Pupil A said his mum was coming. He was rude to staff.
+Pupil A was up to no good.
+Pupil A is bone idle.
 ```
 
 ## Accepted

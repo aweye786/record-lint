@@ -5,7 +5,7 @@ const setOf = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 const NEGATORS = setOf(
   "not never no non nobody none without neither nor isn't isnt wasn't wasnt weren't werent aren't arent " +
     "didn't didnt doesn't doesnt don't dont hasn't hasnt haven't havent hadn't hadnt won't wont " +
-    "wouldn't wouldnt couldn't couldnt can't cant cannot",
+    "wouldn't wouldnt couldn't couldnt can't cant cannot shouldn't shouldnt mustn't mustnt",
 );
 
 /** Verbs that may stand between a subject and the word: "nobody got rude". */
@@ -17,7 +17,9 @@ const FILLERS = new Set([
   ...LINKING,
   ...setOf(
     'a an the at all in any way very particularly overly physically verbally outwardly really that ' +
-      'deliberately intentionally do it this',
+      'deliberately intentionally do it this ' +
+      // "Was not trying to be rude", "did not mean to be rude".
+      'to trying try mean meant meaning intend intending should',
   ),
 ]);
 const AUXILIARIES = setOf('was were is are has have had would will could can did does');

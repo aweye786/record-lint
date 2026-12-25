@@ -256,20 +256,18 @@ describe('known limits of the scanner', () => {
     expect(flagged(`${AT}he said'very rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
   });
 
-  it('under-quotes: a missing opening single mark that leaves what looks like a possessive', () => {
-    expect(flagged(`${AT}he said you are rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
+  it('keeps speech with a missing opening mark, because "he said" protects it', () => {
+    expect(flagged(`${AT}he said you are rude kids' and left.`, 'judgement-word')).toEqual([]);
   });
 
   it('under-quotes: speech over three or more paragraphs with marks only at the ends', () => {
     expect(flagged(`${AT}he said "one\n\nrude\n\nthree"`, 'judgement-word')).toEqual(['rude']);
   });
 
-  it.each([['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."]])(
-    'under-quotes: %s',
-    (_, text) => {
-      expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
-    },
-  );
+  it('under-quotes: a missing opening mark with nothing to say that it is speech', () => {
+    expect(flagged(`${AT}you are rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
+    expect(flagged(`${AT}he said you are rude year 9' and left.`, 'judgement-word')).toEqual([]);
+  });
 
   it('under-quotes: after a shortening, a nested quotation ending like a possessive', () => {
     const text = "he said 'cause you're rude you said 'yes' to us' and left.";

@@ -225,10 +225,11 @@ function isTopic(sentence: Sentence, first: number, last: number): boolean {
 
 /** These need a new subject after them: "said he was rude", but not "said it rudely". */
 export const SAYING = setOf(
-  'said says saying stated states claimed claims reported reports explained explains alleged alleges ' +
+  'said saying stated states claimed claims reported reports explained explains alleged alleges admitted admits ' +
     'confirmed confirms agreed agrees disclosed discloses whispered whispers wrote writes texted typed signed ' +
     'replied sobbed mumbled shouted indicated revealed shared confided recalled recounted mentioned added insisted slip ' +
-    'messaged',
+    'messaged say says stating reporting reckons reckoned claiming mentions adds insists complained complains ' +
+    'emailed answered',
 );
 const FEELING = setOf('felt feels thought thinks');
 /** The same, but with a listener first: "told me he was rude", but not "told him rudely". */
@@ -298,6 +299,10 @@ function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean
     // "Said sorry to Pupil B": somebody spoken to, not a new subject.
     if (['to', 'at'].includes(normAt(sentence, at - 1))) continue;
     if (length > 0 && at + length < first) return true;
+    // "Told me he's horrible", "disclosed that her stepdad lashed out".
+    const isContracted = /'(?:s|re|d|ve|ll)$/.test(normAt(sentence, at));
+    const isVerb = normAt(sentence, first).endsWith('ed');
+    if (length > 0 && at + length === first && (isContracted || isVerb)) return true;
     // "Said dad deliberately burned him": the adverb comes straight after the subject.
     if (length > 0 && at + length === first && isAdverbBeforeVerb(sentence, first)) return true;
   }
@@ -380,7 +385,8 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
 export const FAMILY = setOf(
   'dad daddy mum mummy mom nan nanny grandad grandma stepdad stepmum brother sister uncle aunt auntie cousin ' +
     'parents carer foster father mother stepfather stepmother stepbrother stepsister gran granny grandpa ' +
-    'grandfather grandmother boyfriend girlfriend partner',
+    'grandfather grandmother boyfriend girlfriend partner family brothers sisters sibling siblings mam nana ' +
+    'aunty',
 );
 /** "Talked about his uncle", "described her stepmum as cruel", "his account was". */
 export const TALKING = setOf(

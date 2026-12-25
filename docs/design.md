@@ -150,7 +150,9 @@ followed by a combining accent is two. Some editors count columns differently.
 - **Accounts** (`src/rules/accounts.ts`): an openly labelled account ("In Pupil A's words", "Pupil A: dad is ...", the
   list under "Pupil A said:") is left alone by the three wording rules. So are the sentences that carry on with "he",
   "she", "Dad" and similar after somebody other than the writer speaks about family, home or a stranger. They are
-  checked again only when the pronoun must be the pupil, nobody else is mentioned and nothing hints at harm.
+  checked again only when the pronoun must be the pupil, nobody else is mentioned and nothing hints at harm. The same
+  goes for whatever follows a verb of saying or feeling whose subject is not the writer, for "Dad on the phone, he
+  ...", "Per Pupil K, ..." and "Statement from ...:", until the writer takes over ("and was", "which was").
 - **Facts** (`judgement-word`, `absolute-language`): a word that belongs to a plan, a scale, a symptom, an animal, a story
   or a part in a play is left alone. So is "always" or "never" with a health, disability or faith reason, an aid, a
   supporting adult or a routine.
@@ -160,6 +162,21 @@ followed by a combining accent is two. Some editors count columns differently.
   mentioned. This is why both rules are warnings.
 - **Time** (`vague-time`): the rule looks for any one clock time, school period or named lesson and stays silent if
   there is one.
+
+### Measured on unseen sentences
+
+An AI agent that had not seen the rules wrote 160 invented write-ups in four groups of 40 and labelled them. The rules
+were scored once, before anyone read the sentences. "First page" is the version published on 25 December 2026.
+
+| Group                                            | First page | Now      |
+| ------------------------------------------------ | ---------- | -------- |
+| Plain facts with a wrong mark                    | 0 of 40    | 0 of 40  |
+| Somebody else's account with a wrong mark        | 11 of 40   | 4 of 40  |
+| Account and opinion together, with a wrong mark  | 3 of 40    | 0 of 40  |
+| Opinions found, in the two groups that have them | 47 of 85   | 52 of 85 |
+
+Three of those four accounts and most of the missed phrases were then fixed, so the set can no longer measure anything.
+The sentences are invented and one agent labelled them. They do not show how the rules do on real records.
 
 ## Why there is no hearsay-unmarked rule
 
@@ -220,7 +237,8 @@ These are the cases found where the scanner checks text that is speech. They are
 `test/quotes.test.ts`.
 
 - A missing opening single mark, where the speech ends in a digit, in a word ending `s` or `in`, or in
-  `o`, `an`, `th` or `y` (`you are rude kids'`). What is left looks exactly like a possessive.
+  `o`, `an`, `th` or `y` (`you are rude kids'`), and no "he said" before it. What is left looks exactly
+  like a possessive.
 - Speech over three or more paragraphs with marks only at the start and end. The middle paragraphs are
   checked. The two marks are reported as unmatched.
 - An opening single mark glued to the word before it, where the closing mark follows a word ending in `s`

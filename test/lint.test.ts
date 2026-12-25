@@ -75,3 +75,10 @@ it('orders diagnostics by position', () => {
   const offsets = lint('He was rude, always angry, for no reason.').map((d) => d.range.offset);
   expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
 });
+
+it.each(['At 10:15 children were lining up.', '14:05:22 Pupil A left.', 'At around 1415 Pupil A left.'])(
+  'reads the time in: %s',
+  (text) => {
+    expect(lint(text)).toEqual([]);
+  },
+);

@@ -44,7 +44,8 @@ const IRREGULAR_PAST = set(
   'came went sat got left did took gave made ran stood brought put began spoke told said found saw ' +
     'returned threw hit broke wrote read had kept felt knew thought ate drank rang sent paid wore swore held ' +
     'lost heard meant let bit fell caught shook slept woke chose hid hurt cut shut bent spat swung stuck sang ' +
-    'drew drove flew grew lay led meant met rode rose sold spent stole swam taught tore understood won',
+    'drew drove flew grew lay led meant met rode rose sold spent stole swam taught tore understood won ' +
+    'fought became bought dealt dug fed forgot froze lent rang slid sought swept wept',
 );
 const PERFECT = set("has have had he's she's they've they'd hes shes theyve hasn't haven't hadn't");
 /** After these, a word such as "told" is a participle and not a past event. */
@@ -56,7 +57,8 @@ const LINKS = set('is are was were has have had been be being');
 const MODALS = set("should must mustn't shouldn't shall ought to");
 
 /** Just before the term, these make it a denial: "is not always", "isn't always". */
-const NEGATION = /^(?:not|cannot)$|n't$/;
+const NEGATION =
+  /^(?:not|cannot|(?:is|are|was|were|do|does|did|has|have|had|wo|ca|would|could|should)nt)$|n't$/;
 
 /** Present tense despite the ending: "they never need" generalises. */
 const PRESENT_ENDING_ED = /(?:need|feed|seed|heed|weed|bleed|breed|speed|ceed)$/;

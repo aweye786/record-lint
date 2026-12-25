@@ -46,11 +46,12 @@ const WHOSE = "(?:(?:the|my|our|his|her|their|a|double|cover|y(?:ea)?r? ?\\d{1,2
 const CONCRETE_TIMES: readonly RegExp[] = [
   // 14:05 and 9.15, but not dates (12.05.2026), money, percentages or measurements.
   new RegExp(
-    `(?<![\\d.:/£$€])(?:[01]?\\d|2[0-3])[:.;][0-5]\\d(?::[0-5]\\d)?(?![\\d%]|[.:/]\\d)${NOT_UNIT}`,
+    `(?<![\\d.:/£$€])(?:[01]?\\d|2[0-3])(?::[0-5]\\d(?::[0-5]\\d)?(?![\\d%]|[.:/]\\d)|` +
+      `[.;][0-5]\\d(?![\\d%]|[.:/]\\d)${NOT_UNIT})`,
     'iu',
   ),
   /(?<![\d.:])(?:1[0-2]|0?[1-9])(?:[.:]?[0-5]\d)? ?[ap]\.?m(?![\p{L}])/iu,
-  /\bat (?:[01]\d|2[0-3])[0-5]\d\b|\b(?:[01]\d|2[0-3])[0-5]\d ?(?:hrs|hours)\b/iu,
+  /\bat (?:around |about |approx\.? |approximately )?(?:[01]\d|2[0-3])[0-5]\d\b|\b(?:[01]\d|2[0-3])[0-5]\d ?(?:hrs|hours)\b/iu,
   /\btime ?[:-]? ?(?:[01]?\d|2[0-3])[0-5]\d\b/iu,
   /\bo['’]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
   new RegExp(`\\b(?:half|quarter|1/4)[ -](?:past|to)[ -](?:${HOUR}|\\d{1,2})\\b`, 'iu'),
