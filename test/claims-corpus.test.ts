@@ -246,7 +246,7 @@ const SENTENCES = [
   'Child A never spoke for the whole lesson.',
   'His peg is [xa|always] the one by the door.',
   'Child A [a|never] goes near that dog.',
-  'Child A keeps an epipen in the office and [xa|always] wears a medical band.',
+  'Child A keeps an epipen in the office and always wears a medical band.',
   'Child A tried to get out of the door.',
   'Child A was trying to wind the wool round the stick.',
   'Child A was trying to impress on me that it was not him.',

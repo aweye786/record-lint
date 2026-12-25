@@ -17,7 +17,7 @@ const set = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 export const EMOTIONS: readonly string[] = (
   'angry upset frustrated anxious jealous bored annoyed furious scared frightened worried embarrassed ' +
   'irritated agitated stressed overwhelmed cross enraged livid fuming seething unhappy sad disappointed ' +
-  'nervous terrified petrified humiliated ashamed'
+  'nervous terrified petrified humiliated ashamed miserable gutted devastated'
 ).split(' ');
 const EMOTION_SET = new Set(EMOTIONS);
 
@@ -167,10 +167,25 @@ function hasWithin(sentence: Sentence, from: number, pattern: RegExp): boolean {
   return sentence.slice(from + 1, from + 7).some(({ norm }) => pattern.test(norm));
 }
 
+const NOT_LIVING =
+  /^(?:to )?(?:(?:be )?(?:alive|dead|here)|live|exist|wake up|die|disappear|end (?:it|his|her|their)|take (?:his|her|their|his own|her own|their own) (?:own )?life)\b/;
+const SELF_HARM = /^(?:killing|hurting|harming|cutting|ending|dying|jumping|not (?:living|being|waking))\b/;
+
+/** The next few words after a match, as plain text. */
+function following(sentence: Sentence, last: number): string {
+  return sentence
+    .slice(last + 1, last + 7)
+    .map(({ norm }) => norm)
+    .join(' ');
+}
+
 /** Uses of a listed phrase that report something seen, by the word after it. */
 function isObservable(sentence: Sentence, last: number): boolean {
   const word = (sentence[last] as Token).norm;
   const next = sentence[last + 1]?.norm ?? '';
+  // Never ask anyone to soften a record of not wanting to live.
+  if (/^(?:want|wanted|wants)$/.test(word) && NOT_LIVING.test(following(sentence, last))) return true;
+  if (word === 'like' && SELF_HARM.test(following(sentence, last))) return true;
   // "Thought about it for a minute" is a pause.
   if (word === 'thought' || word === 'thinks') return /^(?:about|for|of|carefully|hard)$/.test(next);
   // "Wanted to know why" is a question that was asked, and so is a drink or the toilet.
@@ -192,19 +207,28 @@ function isObservable(sentence: Sentence, last: number): boolean {
   return word === 'hurt' && /^(?:him|her|them)sel(?:f|ves)$/.test(next);
 }
 
+/** "Cross country", "made them cross the road". */
+function isCrossing(sentence: Sentence, at: number): boolean {
+  const next = sentence[at + 1]?.norm ?? '';
+  if (/^(?:legged|country|over)$/.test(next)) return true;
+  return next === 'the' && !/^(?:whole|entire|rest)$/.test(sentence[at + 2]?.norm ?? '');
+}
+
 /** Index of the feeling at `at`, or -1. "Cross-legged" and "cross country" are not feelings. */
 function feelingAt(sentence: Sentence, at: number): number {
   const token = sentence[at];
   if (token === undefined || token.joiner === 'punctuation' || !EMOTION_SET.has(token.norm)) return -1;
   const next = sentence[at + 1];
   if (next?.joiner === 'hyphen' || /^(?:looking|stomach|tummy)$/.test(next?.norm ?? '')) return -1;
-  return token.norm === 'cross' && /^(?:legged|country)$/.test(next?.norm ?? '') ? -1 : at;
+  return token.norm === 'cross' && isCrossing(sentence, at) ? -1 : at;
 }
 
 /** Index of the last token of a mental-state claim starting at `at`, or -1. */
 function claimEnd(sentence: Sentence, at: number, phrases: Phrases, contracted: boolean): number {
   const stateEnd = phrases.states.get(at);
   if (stateEnd !== undefined) {
+    // "He's meant to be in the hall", "she's wanted in the office": what is planned, by somebody else.
+    if (contracted && /^(?:meant|wanted)$/.test((sentence[at] as Token).norm)) return -1;
     if (isObservable(sentence, stateEnd)) return -1;
     // "He knew" reads better in a message than "He knew what he".
     return /^kn(?:ew|ows)$/.test((sentence[at] as Token).norm) ? at : stateEnd;

@@ -27,7 +27,7 @@ export interface Document {
 
 export const MASK = '\u0000';
 
-const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*(?:['’][\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*)*/gu;
+const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*(?:['’`´′][\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*)*/gu;
 const ONE_WORD = new RegExp(`^(?:${WORD.source})$`, 'u');
 const SENTENCE_BREAK = /[\u0000.!?…;]/u;
 const HYPHEN = /^[-‐‑]$/u;
@@ -40,7 +40,10 @@ export function isWord(value: string): boolean {
 }
 
 export function normalise(word: string): string {
-  const plain = word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '');
+  const plain = word
+    .toLowerCase()
+    .replaceAll(/[’ʼ`´′]/gu, "'")
+    .replaceAll('\u00ad', '');
   // An accented letter may be one code point or two, and they must match. Only a
   // word with a combining mark needs composing, and composing every word is slow.
   return COMBINING.test(plain) ? plain.normalize('NFC') : plain;
@@ -67,6 +70,14 @@ function joinerFor(gap: string): Joiner | null {
   return lineBreaks > 0 ? null : 'punctuation';
 }
 
+/** "12.50" and "10:15" are one figure, so the mark inside them neither ends a sentence nor pauses it. */
+function joinerBetween(visible: string, end: number, start: number): Joiner | null {
+  const gap = visible.slice(end, start);
+  const isFigure =
+    /^[.:]$/.test(gap) && /\d/.test(visible.charAt(end - 1)) && /\d/.test(visible.charAt(start));
+  return isFigure ? 'space' : joinerFor(gap);
+}
+
 function sentencesIn(visible: string): Sentence[] {
   const sentences: Sentence[] = [];
   let current: Token[] = [];
@@ -76,7 +87,7 @@ function sentencesIn(visible: string): Sentence[] {
     for (const match of visible.slice(block.start, block.end).matchAll(WORD)) {
       const start = block.start + match.index;
       const raw = match[0];
-      const joiner = current.length === 0 ? null : joinerFor(visible.slice(previousEnd, start));
+      const joiner = current.length === 0 ? null : joinerBetween(visible, previousEnd, start);
       if (joiner === null && current.length > 0) {
         sentences.push(current);
         current = [];

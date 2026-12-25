@@ -75,3 +75,80 @@ it('gives no wording advice about self-harm or wanting to die', () => {
     expect(found(text), text).toEqual([]);
   }
 });
+
+describe('somebody else telling it, however it is put', () => {
+  it.each([
+    'Mrs B was told by Pupil A that he was alone and he was scared.',
+    'Pupil A told me about his uncle. I asked what he meant. He is violent.',
+    'Pupil A told me about his uncle. At night he is violent.',
+    'He was scared to go home, he said to me.',
+    'Dad on the phone, he feels the office is rude and the teacher is lazy.',
+    'Nan let the office know that he was in a vile mood before school.',
+    'Per K, the older boy meant to trip him.',
+    'Statement from Pupil B, taken 14:20: he was showing off and he was nasty.',
+    "From the TA's notes: child was stubborn and wanted the red cup.",
+    "They feel the school doesn't care and that he is always blamed.",
+    'E and F both say R was horrible to them.',
+    'K told me at 12.50 that he was scared of the older boys.',
+    'Pupil A said, "I am frightened", and that her uncle is violent.',
+  ])('is left alone: %s', (text) => {
+    expect(found(text)).toEqual([]);
+  });
+
+  it.each([
+    ["I can't believe he was rude.", ['rude']],
+    ['I asked him to leave. He was rude.', ['rude']],
+    ['Mum rang and Pupil A was rude to her.', ['rude']],
+    ['And that was rude.', ['rude']],
+    ['Nan was rung because he was rude to staff.', ['rude']],
+    ['From lunch until 2 he was stubborn.', ['stubborn']],
+  ])('does not hide the writer: %s', (text, excerpts) => {
+    expect(found(text)).toEqual(excerpts);
+  });
+});
+
+it('leaves a record of not wanting to live alone', () => {
+  for (const text of [
+    'Pupil A did not want to be here any more.',
+    'Pupil A wanted to take his own life.',
+    'Pupil A felt like killing himself.',
+  ]) {
+    expect(found(text)).toEqual([]);
+  }
+});
+
+it('reads plans, places and denials as they are meant', () => {
+  for (const text of [
+    "He's meant to be in the hall.",
+    "She's wanted in the office.",
+    'Pupil A made them cross the road.',
+    'Pupil A was not trying to be rude.',
+    'He did not mean to be rude.',
+    'He isnt always late.',
+    'He never fought back.',
+    'He tripped over nothing and fell.',
+    'Counted the petty cash with the office.',
+    'Read the greedy caterpillar story.',
+  ]) {
+    expect(found(text)).toEqual([]);
+  }
+});
+
+it('finds the everyday phrases staff use', () => {
+  expect(found('Two of them were up to no good behind the hall.')).toEqual(['up to no good']);
+  expect(found('He pushed Pupil B to get back at him.')).toEqual(['to get back at him']);
+  expect(found('Pupil A is bone idle.')).toEqual(['bone idle']);
+  expect(found('She was trying it on.')).toEqual(['trying it on']);
+  expect(found('He was trying it on in the costume cupboard.')).toEqual([]);
+});
+
+it.each(['Mum rang and', 'Per', 'Statement from', 'Pupil A said', 'let me know', 'He was fed up and'])(
+  'copes with a record that stops at: %s',
+  (text) => {
+    expect(() => lint(text)).not.toThrow();
+  },
+);
+
+it('copes with one enormous sentence', () => {
+  expect(() => lint(`JS. ${'a '.repeat(200_000)}`)).not.toThrow();
+});

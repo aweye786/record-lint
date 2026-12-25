@@ -2,7 +2,7 @@
 import { lint, type Diagnostic } from '../src/index.js';
 import { RULES } from '../src/rules/index.js';
 import { VERSION } from '../src/version.js';
-import { EXAMPLE, KINDS, segments, summaryLine } from './model.js';
+import { EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from './model.js';
 
 /** How long typing must pause before the record is checked. */
 const DELAY_MS = 300;
@@ -42,10 +42,8 @@ const clear = element('clear', HTMLButtonElement);
 const confirm = element('confirm', HTMLDialogElement);
 const yes = element('yes', HTMLButtonElement);
 
-/** The notes that suggest changing words, and signs that the words may be somebody's account. */
+/** The notes that suggest changing words. */
 const WORDING: ReadonlySet<string> = new Set(['judgement-word', 'mind-reading', 'absolute-language']);
-const TELLING =
-  /\b(?:said|says|saying|told|tells|disclosed|explained|stated|reported|described|wrote|whispered|talked|account|words)\b|:\s/i;
 
 const NOTE_START = 'Your notes appear here. Paste a write-up, or try the example.';
 const NOTE_EMPTY = 'Paste or type your write-up first, or try the example.';
@@ -56,6 +54,8 @@ const NOTE_CLEAN = 'It has nothing to suggest. That does not mean the record is 
 let checked = '';
 let shown: readonly Diagnostic[] = [];
 let timer: number | undefined;
+/** Whether a finger or mouse button is down. */
+let isPressed = false;
 /** What to do if the person agrees to lose what they typed. */
 let agreed: (() => void) | undefined;
 let askedAt = 0;
@@ -130,7 +130,7 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
 
   // The checks leave most reported speech alone, but not all of it.
-  if (WORDING.has(ruleId) && TELLING.test(checked.slice(0, range.offset))) {
+  if (WORDING.has(ruleId) && mayBeAccount(checked, range.offset)) {
     item.append(make('p', 'If a child told you this, leave it as they said it.'));
   }
 
@@ -205,10 +205,20 @@ function replacing(question: string, answer: string, action: () => void): void {
   confirm.showModal();
 }
 
+function updateSoon(): void {
+  if (isPressed) timer = window.setTimeout(updateSoon, DELAY_MS);
+  else update();
+}
+
 record.addEventListener('input', () => {
   window.clearTimeout(timer);
-  timer = window.setTimeout(update, DELAY_MS);
+  timer = window.setTimeout(updateSoon, DELAY_MS);
 });
+// Redrawing the notes under a finger that is still down would lose its tap.
+document.addEventListener('pointerdown', () => (isPressed = true));
+for (const end of ['pointerup', 'pointercancel']) {
+  document.addEventListener(end, () => (isPressed = false));
+}
 names.addEventListener('change', update);
 check.addEventListener('click', showNotes);
 example.addEventListener('click', () => {

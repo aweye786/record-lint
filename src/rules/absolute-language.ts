@@ -44,7 +44,8 @@ const IRREGULAR_PAST = set(
   'came went sat got left did took gave made ran stood brought put began spoke told said found saw ' +
     'returned threw hit broke wrote read had kept felt knew thought ate drank rang sent paid wore swore held ' +
     'lost heard meant let bit fell caught shook slept woke chose hid hurt cut shut bent spat swung stuck sang ' +
-    'drew drove flew grew lay led meant met rode rose sold spent stole swam taught tore understood won',
+    'drew drove flew grew lay led meant met rode rose sold spent stole swam taught tore understood won ' +
+    'fought became bought dealt dug fed forgot froze lent rang slid sought swept wept',
 );
 const PERFECT = set("has have had he's she's they've they'd hes shes theyve hasn't haven't hadn't");
 /** After these, a word such as "told" is a participle and not a past event. */
@@ -56,7 +57,8 @@ const LINKS = set('is are was were has have had been be being');
 const MODALS = set("should must mustn't shouldn't shall ought to");
 
 /** Just before the term, these make it a denial: "is not always", "isn't always". */
-const NEGATION = /^(?:not|cannot)$|n't$/;
+const NEGATION =
+  /^(?:not|cannot|(?:is|are|was|were|do|does|did|has|have|had|wo|ca|would|could|should)nt)$|n't$/;
 
 /** Present tense despite the ending: "they never need" generalises. */
 const PRESENT_ENDING_ED = /(?:need|feed|seed|heed|weed|bleed|breed|speed|ceed)$/;
@@ -160,6 +162,50 @@ function isLinkedToPupil(sentence: Sentence, first: number, { pupilEnds, owners 
   return [at, at - 1, at - 2, at - 3].some((index) => owners.has(index));
 }
 
+/** Health, disability, faith and diet: reasons that make "never eats nuts" a fact to keep. */
+const LASTING_REASONS = set(
+  'allergy allergies allergic intolerant intolerance coeliac asthma asthmatic eczema epilepsy epileptic seizures ' +
+    'diabetes diabetic autism autistic adhd dyslexia dyspraxia mutism hearing deaf sight vision blind palsy ' +
+    'dystrophy condition diagnosis disability medical medication sensory grommets injury surgery operation ' +
+    'arthritis hypermobility religion religious faith muslim jewish witnesses hindu sikh christian halal kosher vegetarian ' +
+    'vegan ramadan disease syndrome plan',
+);
+const HAVING = set(
+  'wear wears use uses carry carries has have take takes need needs keep keeps bring brings require requires ' +
+    'arrives goes go sits sit works work travels travel eats eat walks walk gets get',
+);
+/** Aids, medicine, religious dress and a supporting adult. */
+const AIDS = set(
+  'wheelchair frame walker splint splints brace braces hearing glasses band bracelet inhaler epipen autoinjector ' +
+    'insulin tablets medication medicine cream pump monitor defenders hijab headscarf turban patka kippah kara ' +
+    'lanyard interpreter signer catheter tube cushion makaton overlay overlays pass adult assistant ta lsa keyworker 1 adults',
+);
+/** How a pupil gets to school and home, and what they eat: a routine and not a fault. */
+const ROUTINES = set('home taxi minibus bus dinners sandwiches sister brother siblings');
+const NAGGING = set('attention reminding telling chasing nagging to the');
+const SUPPORTED = set('supported accompanied supervised escorted assisted helped collected left');
+const FACT_REACH = 10;
+
+/** "Always wears a medical band", "never eats nuts because of an allergy": standing facts, to be kept. */
+function isStandingFact(sentence: Sentence, { first, last, value }: Match<Term>): boolean {
+  if (value !== 'general' && value !== 'never') return false;
+  const verb = sentence[last + 1]?.norm ?? '';
+  // "Is always supported by a one-to-one", "is never left without an adult".
+  if (LINKS.has(sentence[first - 1]?.norm ?? '') && SUPPORTED.has(verb)) return true;
+  const after = sentence.slice(last + 1, last + 1 + 2 * FACT_REACH).map(({ norm }) => norm);
+  if (after.some((word) => LASTING_REASONS.has(word))) return true;
+  // "Always needs two staff for transfers", but not "always needs reminding".
+  if (value === 'general' && /^(?:needs?|requires?)$/.test(verb)) return !NAGGING.has(after[1] ?? '');
+  if (!HAVING.has(verb)) return false;
+  const near = after.slice(0, FACT_REACH);
+  return near.some(
+    (word, at) =>
+      AIDS.has(word) ||
+      (ROUTINES.has(word) && !near.includes('late')) ||
+      (word === 'one' && near[at + 1] === 'to' && near[at + 2] === 'one'),
+  );
+}
+
 function applies(sentence: Sentence, match: Match<Term>, context: Context): boolean {
   const { first, last, value } = match;
   if (first > context.sourcedFrom) return false;
@@ -169,6 +215,7 @@ function applies(sentence: Sentence, match: Match<Term>, context: Context): bool
   // "He can always come to me", "he is never to be left alone".
   if (value === 'general' && /^(?:can|could|may)$/.test(before)) return false;
   if (LINKS.has(before) && sentence[last + 1]?.norm === 'to') return false;
+  if (isStandingFact(sentence, match)) return false;
   if (value === 'never' && isSingleEvent(sentence, match)) return false;
   if ((value === 'repeated' || value === 'occasion') && isWithinIncident(sentence, match)) return false;
   if (context.aboutPupil[first] === true) return isLinkedToPupil(sentence, first, context);

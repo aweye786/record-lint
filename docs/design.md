@@ -48,7 +48,8 @@ The two ways of being wrong are not equal. Treating the writer's words as speech
 Treating a child's words as the writer's asks someone to reword what was actually said, which damages the
 record. **Every ambiguity is resolved towards "quoted".**
 
-**Which marks.** Straight and curly, single and double, guillemets, low and full-width marks. Marks are
+**Which marks.** Straight and curly, single and double, guillemets, low and full-width marks, and the backticks,
+acute accents and primes that phones and Word can leave in place of them. Marks are
 paired by family (single or double), not by glyph, because word processors and phone keyboards mix them.
 
 **Which way a mark faces** is decided by the characters on both sides of it. The glyph only breaks ties,
@@ -136,22 +137,46 @@ followed by a combining accent is two. Some editors count columns differently.
 
 ## Rule notes
 
-- **Negation** (`judgement-word`): a match is dropped when a negator precedes it, allowing a few words in
-  between, up to six words back. It reaches over "or", from "nobody", "no other child" or "none of them", from "do not think", and over a
-  verb and its object for "on purpose" and similar.
+- **Negation** (`judgement-word`): one walk back from the match, up to six words, over words that may sit in between.
+  The first word of any other kind decides: a negator, an "or" whose other half is negated, or the verb of a clause
+  that starts with "nobody", "no other child", "none of them" or "I do not think". For "on purpose" and similar it
+  also steps over a verb and its object. "No" as an answer ("said no in a rude way"), "if not rude", "can't believe
+  he was rude" and "did not leave without being rude" do not count as negation, and nor does something left undone
+  ("did not bring it on purpose").
 - **Reported speech without marks** (`judgement-word`): a match is dropped after a verb of saying with a new subject,
   up to 14 words back, ending at a comma or a word such as "but", "then" or "when". What a child says about a family
   member is followed further, past "and" and commas, to the end of the sentence. The harm is not equal: a missed
   opinion word costs little, and rewording a disclosure could cost a lot.
-- **Accounts of home** (`src/rules/accounts.ts`): after a sentence in which somebody other than the writer speaks about
-  family or home, the sentences that carry on with "he", "she", "Dad" and similar are left alone by the three wording
-  rules.
+- **Accounts** (`src/rules/accounts.ts`): an openly labelled account ("In Pupil A's words", "Pupil A: dad is ...", the
+  list under "Pupil A said:") is left alone by the three wording rules. So are the sentences that carry on with "he",
+  "she", "Dad" and similar after somebody other than the writer speaks about family, home or a stranger. They are
+  checked again only when the pronoun must be the pupil, nobody else is mentioned and nothing hints at harm. The same
+  goes for whatever follows a verb of saying or feeling whose subject is not the writer, for "Dad on the phone, he
+  ...", "Per Pupil K, ..." and "Statement from ...:", until the writer takes over ("and was", "which was").
+- **Facts** (`judgement-word`, `absolute-language`): a word that belongs to a plan, a scale, a symptom, an animal, a story
+  or a part in a play is left alone. So is "always" or "never" with a health, disability or faith reason, an aid, a
+  supporting adult or a routine.
 - **Labelled opinion** (`judgement-word`): "in my opinion" and "in my professional opinion" are left alone.
 - **Subjects** (`mind-reading`, `absolute-language`): there is no parser. A pupil is a third-person pronoun, "Pupil A"
   and similar, "the boy" and similar, or initials. A pronoun is read as an adult when an adult was the last person
   mentioned. This is why both rules are warnings.
 - **Time** (`vague-time`): the rule looks for any one clock time, school period or named lesson and stays silent if
   there is one.
+
+### Measured on unseen sentences
+
+An AI agent that had not seen the rules wrote 160 invented write-ups in four groups of 40 and labelled them. The rules
+were scored once, before anyone read the sentences. "First page" is the version published on 25 December 2026.
+
+| Group                                            | First page | Now      |
+| ------------------------------------------------ | ---------- | -------- |
+| Plain facts with a wrong mark                    | 0 of 40    | 0 of 40  |
+| Somebody else's account with a wrong mark        | 11 of 40   | 4 of 40  |
+| Account and opinion together, with a wrong mark  | 3 of 40    | 0 of 40  |
+| Opinions found, in the two groups that have them | 47 of 85   | 52 of 85 |
+
+Three of those four accounts and most of the missed phrases were then fixed, so the set can no longer measure anything.
+The sentences are invented and one agent labelled them. They do not show how the rules do on real records.
 
 ## Why there is no hearsay-unmarked rule
 
@@ -168,40 +193,43 @@ tool.
 
 Each of these is reported although it arguably should not be.
 
-| Text                                                | Rule              | Cause                                                                                                  |
-| --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| `Pupil A was not loud, rude or aggressive.`         | judgement-word    | A comma ends the reach of "not".                                                                       |
-| `Neither Pupil A nor Pupil B was rude.`             | judgement-word    | A negative subject with names is not read.                                                             |
-| `In Pupil A's words, his dad was a vicious drunk.`  | judgement-word    | An account with no verb of saying. The page adds "If a child told you this, leave it as they said it." |
-| `Pupil A never eats nuts because of an allergy.`    | absolute-language | A standing fact, not a generalisation.                                                                 |
-| `Pupil B was bitten by an aggressive dog.`          | judgement-word    | The word is not about a person.                                                                        |
-| `Pupil A had to play an aggressive shopkeeper.`     | judgement-word    | A listed word used for a role.                                                                         |
-| `Pupil A made a rude hand gesture (middle finger).` | judgement-word    | The detail that follows is not read.                                                                   |
-| `I read a story about a boy who was angry.`         | mind-reading      | A pupil in a story looks like one in the room.                                                         |
-| `To me, he was upset.`                              | mind-reading      | A comma ends the reach of a hedge.                                                                     |
-| `Pupil A always wears a medical band.`              | absolute-language | A standing fact, not a generalisation.                                                                 |
+| Text                                                | Rule              | Cause                                           |
+| --------------------------------------------------- | ----------------- | ----------------------------------------------- |
+| `Pupil A always reads with a coloured overlay.`     | absolute-language | A standing fact with a verb that is not listed. |
+| `Pupil A has a cruel scar on his lip.`              | judgement-word    | The word describes a thing.                     |
+| `Pupil A was not loud, rude or aggressive.`         | judgement-word    | A comma ends the reach of "not".                |
+| `Neither Pupil A nor Pupil B was rude.`             | judgement-word    | A negative subject with names is not read.      |
+| `Pupil A made a rude hand gesture (middle finger).` | judgement-word    | The detail that follows is not read.            |
+| `I read a story about a boy who was angry.`         | mind-reading      | A pupil in a story looks like one in the room.  |
+| `Pupil A was no longer rude.`                       | judgement-word    | "No longer" is not read as a negation.          |
+| `To me, he was upset.`                              | mind-reading      | A comma ends the reach of a hedge.              |
 
 ## Known false negatives
 
-| Text                                                     | Cause                                                                 |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `Pupil A did not sit down or rudely walked off.`         | "Not" is carried across "or", though the second half happened.        |
-| `Pupil A said his mum was coming. He was rude to staff.` | Read as still being the pupil's account of home.                      |
-| `Pupil A said he was tired and he was rude to staff.`    | "And he" is read as more of what was said.                            |
-| `Pupil A lost it on the playground.`                     | "On" after "lost it" is taken to mean a lost object.                  |
-| `He said he didn't care in a really rude tone.`          | Taken as part of what he said.                                        |
-| `I told the office he was being rude.`                   | Taken as reported speech, although it may be the writer's opinion.    |
-| `Pupil A had a meltdown.`                                | Also a term used in autism support, so it is not listed.              |
-| `Pupil A was winded and upset.`                          | A feeling joined to another description is not read.                  |
-| `Pupil A said no and was angry.`                         | Everything after a reporting verb is taken as someone's account.      |
-| `Pupil A swore at Mr B. He was angry.`                   | "He" could be the adult, so nothing is flagged.                       |
-| `He was constantly late.`                                | Near a past-tense verb it is read as one incident.                    |
-| `Pupil A paid 1.20 for a drink.`                         | Read as a time, which silences vague-time.                            |
-| `Jayden wanted to leave.`                                | A first name is not recognised as a pupil.                            |
-| `He said he would stop and he always shouts.`            | Everything after a reporting verb is left alone by absolute-language. |
-| `Pupil A said 'yes' and was rude to the boys' friends.`  | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
-| `Pupil A gave 'em back, was rude and took boys' bags.`   | `'em` could open a quote, and `boys'` could close it.                 |
-| `Pupil A kicked off the whole lesson.`                   | \"The\" after \"kicked off\" is taken to mean a literal use.          |
+| Text                                                    | Cause                                                                 |
+| ------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Pupil A said his dad was outside. He was defiant.`     | "He" could be the dad, so it is read as the pupil's account.          |
+| `Pupil A said his mum hit him. He was rude to staff.`   | After a hint of harm, "he" is never read as the writer's own.         |
+| `He always shouts out because of his ADHD.`             | A condition after "always" is taken as a reason for a standing fact.  |
+| `Teacher's account: Pupil A was rude.`                  | Any labelled account is left alone.                                   |
+| `Pupil A did not sit down or rudely walked off.`        | "Not" is carried across "or", though the second half happened.        |
+| `Pupil A said he was tired and he was rude to staff.`   | "And he" is read as more of what was said.                            |
+| `Pupil A lost it on the playground.`                    | "On" after "lost it" is taken to mean a lost object.                  |
+| `He said he didn't care in a really rude tone.`         | Taken as part of what he said.                                        |
+| `I told the office he was being rude.`                  | Taken as reported speech, although it may be the writer's opinion.    |
+| `Pupil A had a meltdown.`                               | Also a term used in autism support, so it is not listed.              |
+| `Pupil A was winded and upset.`                         | A feeling joined to another description is not read.                  |
+| `Pupil A said no and was angry.`                        | Everything after a reporting verb is taken as someone's account.      |
+| `Pupil A swore at Mr B. He was angry.`                  | "He" could be the adult, so nothing is flagged.                       |
+| `He was constantly late.`                               | Near a past-tense verb it is read as one incident.                    |
+| `Pupil A paid 1.20 for a drink.`                        | Read as a time, which silences vague-time.                            |
+| `Pupil A was never not rude.`                           | The nearest negator decides.                                          |
+| `Nobody is that rude.`                                  | "That" is read as in "was not that rude".                             |
+| `Jayden wanted to leave.`                               | A first name is not recognised as a pupil.                            |
+| `He said he would stop and he always shouts.`           | Everything after a reporting verb is left alone by absolute-language. |
+| `Pupil A said 'yes' and was rude to the boys' friends.` | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
+| `Pupil A gave 'em back, was rude and took boys' bags.`  | `'em` could open a quote, and `boys'` could close it.                 |
+| `Pupil A kicked off the whole lesson.`                  | "The" after "kicked off" is taken to mean a literal use.              |
 
 ## Known quoting failures
 
@@ -209,7 +237,8 @@ These are the cases found where the scanner checks text that is speech. They are
 `test/quotes.test.ts`.
 
 - A missing opening single mark, where the speech ends in a digit, in a word ending `s` or `in`, or in
-  `o`, `an`, `th` or `y` (`you are rude kids'`). What is left looks exactly like a possessive.
+  `o`, `an`, `th` or `y` (`you are rude kids'`), and no "he said" before it. What is left looks exactly
+  like a possessive.
 - Speech over three or more paragraphs with marks only at the start and end. The middle paragraphs are
   checked. The two marks are reported as unmatched.
 - An opening single mark glued to the word before it, where the closing mark follows a word ending in `s`
@@ -222,7 +251,7 @@ These are the cases found where the scanner checks text that is speech. They are
 - Speech that opens with a shortening and holds a quotation that could end in more than one place, such
   as a quoted word ending in `s` (`'cause you said 'yes' you're rude to us'`), or holds a quotation inside
   a quotation. The words before the inner quotation are checked.
-- Backticks or other characters used as quotation marks.
+- Characters not listed under "Which marks" used as quotation marks, such as `「` or `&quot;`.
 - Speech with no quotation marks at all.
 
 ## Deliberately left out

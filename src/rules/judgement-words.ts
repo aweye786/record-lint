@@ -38,6 +38,23 @@ function losing(what: string): string[] {
   );
 }
 
+/** "Was a complete nightmare". "Had a complete nightmare getting here" is about the journey. */
+const NIGHTMARES = ['is', 'was', 'been', 'being'].flatMap((verb) =>
+  ['a', 'a complete', 'a total', 'a real', 'a right', 'an absolute', 'an utter']
+    .map((how) => `${verb} ${how} nightmare`)
+    .filter((form) => form !== 'is a nightmare'),
+);
+
+/** "Acting like a baby", "behaved like a spoilt child". */
+const LIKE_SOMEONE_YOUNGER = ['acting', 'acted', 'acts', 'behaving', 'behaved', 'behaves'].flatMap((verb) =>
+  [
+    ...['baby', 'toddler', 'little kid', 'two year old', '2 year old', 'three year old', '3 year old'],
+    ...['five year old', '5 year old', 'spoilt child', 'spoiled child', 'spoilt brat', 'spoiled brat'],
+  ]
+    .map((who) => `${verb} like a ${who}`)
+    .concat(`${verb} like an animal`, `${verb} like animals`),
+);
+
 const CENTRE_SPOT = ['centre', 'halfway', 'whistle'];
 /** "Before kick-off" is football. */
 const BEFORE_KICK_OFF = 'before after at until till since from the for'.split(' ');
@@ -55,6 +72,42 @@ const HANDLED_THINGS = (
 ).split(' ');
 
 export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
+  {
+    forms: [
+      ...['me', 'us', 'him', 'her', 'them', 'staff'].map((listener) => `lied to ${listener}`),
+      ...['lied about', 'lied again', 'lying to me', 'lying to us', 'lying to staff', 'lying about it'],
+      ...['told lies', 'telling lies', 'full of lies', 'a pack of lies', 'told me lies'],
+      ...['lied to the', 'lied to mr', 'lied to mrs', 'lied to miss', 'compulsive liar', 'pathological liar'],
+    ],
+    kind: 'motive',
+    suggestion: 'Write down what the pupil said, and what you saw or heard that did not match it.',
+  },
+  {
+    forms: [
+      ...['is spoilt', 'is spoiled', 'so spoilt', 'very spoilt', 'spoilt rotten', 'spoilt little'],
+      ...['spoilt child', 'spoilt boy', 'spoilt girl'],
+    ],
+    kind: 'character',
+    suggestion: 'Describe the particular thing the pupil said or did on this occasion.',
+    literalAfter: ['milk', 'food', 'work', 'picture', 'painting', 'game', 'surprise'],
+  },
+  {
+    // "Had a go at the puzzle" is a turn, so the listener is part of the phrase.
+    forms: [
+      ...['me', 'us', 'him', 'staff', 'the ta', 'the lsa', 'the teacher', 'the supervisor'],
+      ...['the midday supervisor', 'mr', 'mrs', 'miss'],
+    ].map((listener) => `had a go at ${listener}`),
+    kind: 'loaded',
+    suggestion: 'Write down what the pupil said, in quotation marks, and how loud it was.',
+  },
+  {
+    forms: [
+      ...['his', 'her', 'their'].map((whose) => `one of ${whose} moods`),
+      ...['a face on him', 'a face on her', 'a face on them'],
+    ],
+    kind: 'loaded',
+    suggestion: 'Say what you saw or heard, such as what their face, voice or hands did.',
+  },
   {
     forms: [
       ...['aggressive', 'aggressively', 'aggression'],
@@ -94,6 +147,15 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
       'threatening way',
       'threatening tone',
       'threatening behaviour',
+      ...[
+        'threatening towards',
+        'threatening toward',
+        'threatening to staff',
+        'threatening to me',
+        'threatening to everyone',
+      ],
+      ...['threatening to the', 'very threatening', 'really threatening', 'quite threatening'],
+      ...['so threatening', 'threatening stare', 'threatening body language'],
       'intimidating manner',
       'was intimidating',
       'were intimidating',
@@ -191,10 +253,35 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
       'belligerent',
       'obnoxious',
       'verbally abusive',
+      ...['abusive', 'bitchy', 'bitching', 'catty', 'insufferable', 'ungrateful', 'two faced', 'whiny'],
+      ...[
+        'whingy',
+        'snotty with',
+        'over the top',
+        'a waste of space',
+        'pathetic',
+        'pathetically',
+        'a menace',
+        'a little terror',
+        'a right terror',
+        'a big mouth',
+      ],
     ],
     kind: 'character',
     suggestion: 'Write down what was said or done, and to whom.',
-    literalBefore: ['writing', 'essay', 'essays', 'text', 'texts', 'speech', 'piece', 'paragraph'],
+    // "An abusive relationship" is wording used in safeguarding.
+    literalBefore: [
+      ...['relationship', 'relationships', 'home', 'household', 'parent', 'partner', 'father', 'marriage'],
+      ...['images', 'content'],
+      'writing',
+      'essay',
+      'essays',
+      'text',
+      'texts',
+      'speech',
+      'piece',
+      'paragraph',
+    ],
   },
   {
     forms: [
@@ -301,7 +388,15 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     literalBefore: ['eye', 'eyes'],
   },
   {
-    forms: ['childish', 'childishly', 'babyish', 'being immature', 'acting immature', 'immature behaviour'],
+    forms: [
+      ...LIKE_SOMEONE_YOUNGER,
+      'childish',
+      'childishly',
+      'babyish',
+      'being immature',
+      'acting immature',
+      'immature behaviour',
+    ],
     kind: 'character',
     suggestion: 'Describe what the pupil did or said, without comparing it with their age.',
   },
@@ -314,6 +409,8 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     forms: ['disruptive', 'disruptively', 'disrupted the whole class', 'unruly', 'rowdy'],
     kind: 'character',
     suggestion: 'Say what the pupil did and what others had to stop doing.',
+    // "Disruptive mood dysregulation disorder".
+    literalBefore: ['mood'],
   },
   {
     forms: [
@@ -325,11 +422,11 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
         'throwing his weight around',
         'throwing her weight around',
         'throwing their weight around',
-        'being ridiculous',
+        ...['being ridiculous', 'ridiculous', 'ridiculously', 'being impossible'],
         'being a pain',
         'being a right pain',
         'a complete pain',
-        'being a nightmare',
+        ...NIGHTMARES,
       ],
       ...['messing about', 'messes about', 'messed about', 'mess about', 'messing around', 'messed around'],
       ...[
@@ -349,7 +446,16 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     forms: [
       ...['misbehaved', 'misbehaving', 'misbehaves', 'misbehaviour', 'behaved badly', 'badly behaved'],
       ...['bad behaviour', 'poor behaviour', 'terrible behaviour', 'awful behaviour', 'appalling behaviour'],
-      ...['disgusting behaviour', 'unacceptable', 'disgraceful', 'disgracefully', 'appalling', 'appallingly'],
+      ...[
+        'disgusting behaviour',
+        'shocking behaviour',
+        'shocking attitude',
+        'unacceptable',
+        'disgraceful',
+        'disgracefully',
+        'appalling',
+        'appallingly',
+      ],
     ],
     kind: 'loaded',
     suggestion: 'Say what was done or said, and leave the judgement to the reader.',
@@ -613,5 +719,52 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     forms: ['dirty look', 'dirty looks', 'filthy look', 'filthy looks', 'death stare', ...giving('evils')],
     kind: 'loaded',
     suggestion: 'Say who they looked at, for how long, and anything they said or did.',
+  },
+  {
+    forms: [
+      ...['up to no good', 'causing bother', 'caused bother', 'putting it on', 'trying it on', 'tried it on'],
+      ...['was making it up', 'is making it up', 'were making it up', 'making it up to get'],
+      ...['to get back at him', 'to get back at her', 'to get back at them', 'to get his own back'],
+      ...['to get her own back', 'to get their own back', 'does it for attention', 'do it for attention'],
+      ...['does this for attention', 'stir things up', 'stirring things up', 'stirred things up'],
+      ...['pushes his luck', 'pushes her luck', 'pushes their luck', 'pushed his luck', 'pushed her luck'],
+      ...['to wind everyone up', 'purely to get a reaction', 'just to get a reaction', 'in order to impress'],
+      ...['trying to get out of it', 'enjoying the audience', 'enjoyed the audience', 'loves the sympathy'],
+      ...['playing the system', 'loving every minute', 'taking it out on', 'took it out on', 'craves drama'],
+      ...['turned on the waterworks', 'obviously lying', 'clearly lying', 'just excuses'],
+      ...['heard me perfectly well', 'knew perfectly well', 'the real reason is', 'the real reason was'],
+    ],
+    kind: 'motive',
+    suggestion: 'Say what was said or done that made you think this.',
+    // "Trying it on" is also what people do with a costume.
+    literalNear: ['costume', 'costumes', 'coat', 'hat', 'jumper', 'size', 'rhyme', 'story', 'song'],
+    literalEarlier: ['costume', 'coat', 'jumper', 'blazer', 'shoes', 'hat', 'helmet', 'story', 'song'],
+  },
+  {
+    forms: [
+      ...["can't be trusted", 'cant be trusted', 'cannot be trusted', "wasn't sorry", 'wasnt sorry'],
+      ...['was not sorry', "isn't sorry", 'isnt sorry', 'gives as good as', 'gave as good as'],
+      ...["couldn't have cared less", 'couldnt have cared less', 'could not have cared less'],
+      ...['typical behaviour', 'grumpy', 'clumsy', 'whingeing', 'whinging', 'neurotic', 'toughen up'],
+      ...[
+        'unpleasant to',
+        'over nothing',
+        'bone idle',
+        'greedy',
+        'petty',
+        'wimp',
+        'half hearted',
+        'immature',
+      ],
+      ...['typical of him', 'typical of her', 'typical of them', 'zero respect', 'any remorse'],
+      ...['no interest in his future', 'no interest in her future', 'no interest in their future'],
+      ...['a right pest', 'like idiots', 'like an idiot', 'flounced', 'flouncing', 'very dramatic'],
+      ...['chip on his shoulder', 'chip on her shoulder', 'chip on their shoulder'],
+    ],
+    kind: 'character',
+    suggestion: 'Describe what was said or done this time.',
+    // "Petty cash", and the film.
+    literalBefore: ['cash', 'kid', 'caterpillar'],
+    literalAfter: ['tripped', 'fell', 'fall', 'stumbled', 'mr'],
   },
 ];

@@ -18,6 +18,12 @@ const ACRONYMS = set(
     'AND BUT NOT WAS HIS HER HIM THE NO SO TO IN ON AT IS IT OR IF AS MR MRS MS DR',
 );
 
+/** Words that a single capital letter belongs to, so that it is not somebody's initial. */
+const BEFORE_LETTER = set(
+  'pupil student child mr mrs ms miss mx dr sir room class block group set team table year yr form plan unit option ' +
+    'question part door gate hall site section stage key vitamin hepatitis grade level corridor staff ta',
+);
+
 /** "Pupil A", "Child 2", "Student JS": the word after the noun. */
 const LABEL = /^(?:\p{Lu}{1,3}|\p{N}{1,3})$/u;
 
@@ -26,13 +32,16 @@ const LABEL = /^(?:\p{Lu}{1,3}|\p{N}{1,3})$/u;
  * "the boy", "girls" or initials such as "JS". Zero if none does.
  */
 export function pupilReferenceLength(sentence: Sentence, at: number): number {
-  const token = sentence[at] as Token;
+  const token = sentence[at];
+  if (token === undefined) return 0;
   const next = sentence[at + 1];
   if (PRONOUNS.has(token.norm)) return 1;
   if (PUPIL_NOUNS.has(token.norm) && next !== undefined && LABEL.test(next.raw)) return 2;
   if (token.norm === 'the' && next !== undefined && isPupilNoun(next)) return 2;
   if (isPupilNoun(token)) return 1;
   if (/^\p{Lu}{2,3}$/u.test(token.raw) && !ACRONYMS.has(token.raw)) return 1;
+  // "K told me", but not "Room K", "Mrs K" or the words "I" and "A".
+  if (/^[B-HJ-Z]$/.test(token.raw) && !BEFORE_LETTER.has(sentence[at - 1]?.norm ?? '')) return 1;
   return 0;
 }
 
@@ -87,7 +96,7 @@ const AFTER_OBJECT_HER = set(
   'and but to that if why when because so as at in on with from for out off up away',
 );
 
-function isObjectPronoun(sentence: Sentence, at: number): boolean {
+export function isObjectPronoun(sentence: Sentence, at: number): boolean {
   const word = (sentence[at] as Token).norm;
   if (word === 'him' || word === 'them') return true;
   const next = sentence[at + 1];
@@ -180,9 +189,9 @@ export function sentencesWithInitials({ sentences, visible }: Document): Sentenc
         norm: last.norm + first.norm,
         end: first.end,
       };
-      current.push(...sentence.slice(1));
+      for (const token of sentence.slice(1)) current.push(token);
     } else if (/^\.[ \t]?$/.test(gap) && /^\p{Ll}/u.test(first.raw)) {
-      current.push(...sentence);
+      for (const token of sentence) current.push(token);
     } else {
       joined.push([...sentence]);
     }
@@ -193,17 +202,24 @@ export function sentencesWithInitials({ sentences, visible }: Document): Sentenc
 const REPORTING = set(
   'said says saying told tells stated states explained explains reported claimed claims disclosed mentioned ' +
     'added admitted alleged confirmed apparently allegedly reportedly ' +
+    'say states stating reports reporting reckons reckoned claiming mentions adds complained complains insists ' +
+    'insisted revealed answered shared texted emailed messaged ' +
+    'described describes confided recalled recounted ' +
     'according signed wrote drew nodded indicated communicated gestured whispered',
 );
 const INSTRUCTING = set('told tells asked reminded');
 /** Meeting one of these before "to" means that a statement or question follows, not an order. */
-const NOT_AN_ORDER = set('that if whether why what how when about he she they and but');
-const ORDER_REACH = 6;
+const NOT_AN_ORDER = set(
+  'that if whether why what how when about he she they it and but his her their my dad mum uncle brother sister tried',
+);
+const ORDER_REACH = 4;
 
 /** "Told him to stop", "told off", "was told no": nobody's account of anything. */
 export function isInstruction(sentence: Sentence, at: number): boolean {
   if (!INSTRUCTING.has((sentence[at] as Token).norm)) return false;
   if (sentence[at + 1]?.norm === 'off') return true;
+  // "Mrs B was told by Pupil A that".
+  if (sentence[at + 1]?.norm === 'by') return false;
   const passive = /^(?:was|were|is|are|being|been|get|got|gets)$/.test(sentence[at - 1]?.norm ?? '');
   if (passive && !WRITER.has(sentence[at - 2]?.norm ?? '')) return true;
   for (let index = at + 1; index <= at + ORDER_REACH; index += 1) {
@@ -214,11 +230,13 @@ export function isInstruction(sentence: Sentence, at: number): boolean {
   return false;
 }
 
-/** "He wanted to go home, he said." */
-function endsWithSpeaker(sentence: Sentence): boolean {
-  const told = /^(?:me|us)$/.test(sentence.at(-1)?.norm ?? '');
-  const verb = sentence.length - (told ? 2 : 1);
-  if (!/^(?:said|says|explained|told|claimed)$/.test(sentence[verb]?.norm ?? '')) return false;
+/** "He wanted to go home, he said", "... he said to me". */
+export function endsWithSpeaker(sentence: Sentence): boolean {
+  const told = /^(?:me|us|staff)$/.test(sentence.at(-1)?.norm ?? '');
+  const isTo = told && sentence.at(-2)?.norm === 'to';
+  const verb = sentence.length - (isTo ? 3 : told ? 2 : 1);
+  if (!/^(?:said|says|explained|told|claimed|whispered|sobbed|added)$/.test(sentence[verb]?.norm ?? ''))
+    return false;
   return [verb - 1, verb - 2].some(
     (at) =>
       at > 0 &&

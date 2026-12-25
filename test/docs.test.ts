@@ -38,6 +38,26 @@ describe.each(RULE_IDS)('docs/rules/%s.md', (id: RuleId) => {
   });
 });
 
+describe('docs/design.md', () => {
+  const design = read('docs/design.md').replaceAll(/ +/g, ' ');
+  /** The rows of a table of known mistakes. */
+  const rows = (heading: string): string[][] =>
+    design
+      .slice(design.indexOf(`\n## ${heading}\n`) + 1)
+      .replace(/\n## [\s\S]*/, '')
+      .split('\n')
+      .filter((line) => line.startsWith('| `'))
+      .map((line) => line.split('|').map((cell) => cell.trim().replaceAll('`', '')));
+
+  it.each(rows('Known false positives'))('%s"%s" is reported by %s', (_start, text, rule) => {
+    expect(lint(text).map((d) => d.ruleId)).toContain(rule);
+  });
+
+  it.each(rows('Known false negatives').map((cells) => cells[1] ?? ''))('"%s" is missed', (text) => {
+    expect(lint(text).filter((d) => d.ruleId !== 'vague-time')).toEqual([]);
+  });
+});
+
 describe('README', () => {
   const readme = read('README.md');
 

@@ -125,7 +125,7 @@ it with [GitHub Pages](.github/workflows/pages.yml).
 | [`mind-reading`](docs/rules/mind-reading.md)           | warning | A pupil's thoughts or feelings stated as fact: "he wanted to", "she was angry".          |
 | [`vague-time`](docs/rules/vague-time.md)               | warning | No clock time or school period anywhere in the record.                                   |
 | [`absolute-language`](docs/rules/absolute-language.md) | warning | "Always", "never", "every time" about a pupil.                                           |
-| [`possible-name`](docs/rules/possible-name.md)         | off     | Two capitalised words that may be a full name.                                           |
+| [`possible-name`](docs/rules/possible-name.md)         | off     | Two or more capitalised words that may be a name.                                        |
 | [`unmatched-quote`](docs/rules/unmatched-quote.md)     | warning | A quotation mark with no partner, which leaves text unchecked.                           |
 
 ## Limits and non-goals
@@ -154,8 +154,8 @@ editor may keep their own history, which this tool cannot control.
 
 ## Speed
 
-On a cloud virtual machine (2 logical CPUs, Intel Xeon at 2.30 GHz, Node 22.24.0, Linux), `lint` took about
-80 microseconds for a record of 1,000 characters, roughly 13 million characters per second. This is the
+On a cloud virtual machine (4 logical CPUs, Intel Xeon at 2.10 GHz, Node 22.24.0, Linux), `lint` took about
+290 microseconds for a record of 1,000 characters, roughly 3.6 million characters per second. This is the
 median of 15 passes over 2,000 invented records after warm-up, with default rules, and excludes process
 start-up. Run `npm run bench` to measure your own.
 
