@@ -119,6 +119,9 @@ const SOUP = [
   '«',
   '»',
   '„',
+  '‟',
+  '‹',
+  '›',
   '1',
   '5',
   'é',
@@ -281,7 +284,7 @@ describe('properties over arbitrary input', () => {
       for (const diagnostic of lint(text, EVERY_RULE)) {
         // unmatched-quote points at a delimiter, which is the edge of a span.
         if (diagnostic.ruleId === 'unmatched-quote') {
-          expect(diagnostic.excerpt).toMatch(/^["“”„«»＂'‘’‚‛＇]$/);
+          expect(diagnostic.excerpt).toMatch(/^["“”„‟«»＂'‘’‚‛‹›＇]$/);
           continue;
         }
         const inside = quoted.some((span) => overlaps(diagnostic, span.start, span.end));

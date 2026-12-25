@@ -28,10 +28,10 @@ interface Mark {
   readonly ambiguous: boolean;
 }
 
-const MARK = /["“”„«»＂'‘’‚‛＇]/g;
-const SINGLE_GLYPHS = new Set(["'", '‘', '’', '‚', '‛', '＇']);
-const OPENING_GLYPHS = new Set(['“', '„', '«', '‘', '‚', '‛']);
-const CLOSING_GLYPHS = new Set(['”', '»', '’']);
+const MARK = /["“”„‟«»＂'‘’‚‛‹›＇]/g;
+const SINGLE_GLYPHS = new Set(["'", '‘', '’', '‚', '‛', '‹', '›', '＇']);
+const OPENING_GLYPHS = new Set(['“', '„', '‟', '«', '‘', '‚', '‛', '‹']);
+const CLOSING_GLYPHS = new Set(['”', '»', '’', '›']);
 
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
 const WHITESPACE = /\s/u;
