@@ -190,6 +190,31 @@ describe('built program', () => {
     expect(result.stderr).toBe('');
   });
 
+  it.each([
+    ['UTF-16 with a byte order mark', Buffer.from('\ufeffAt 10:15 rude', 'utf16le')],
+    ['UTF-16 without one', Buffer.from('At 10:15 rude', 'utf16le')],
+    ['Windows-1252 curly quotes', Buffer.from('At 10:15 he said \u0093rude\u0094', 'latin1')],
+    ['binary data', Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x00, 0x00])],
+  ])('refuses %s rather than guessing at it', (_, bytes) => {
+    writeFileSync(join(directory, 'record.txt'), bytes);
+    const fromFile = spawnSync(process.execPath, [bin, 'record.txt'], { cwd: directory, encoding: 'utf8' });
+    expect(fromFile.status).toBe(2);
+    expect(fromFile.stderr).toBe('record-lint: cannot read record.txt (not UTF-8 text)\n');
+    const fromStdin = spawnSync(process.execPath, [bin], { input: bytes, encoding: 'utf8' });
+    expect(fromStdin.status).toBe(2);
+    expect(fromStdin.stderr).toBe('record-lint: cannot read stdin (not UTF-8 text)\n');
+  });
+
+  it('keeps a byte order mark, so offsets still match the file', () => {
+    const result = spawnSync(process.execPath, [bin, '--format', 'json'], {
+      input: '\ufeffAt 10:15 rude',
+      encoding: 'utf8',
+    });
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      files: [{ diagnostics: [{ range: { offset: 10, column: 10 } }] }],
+    });
+  });
+
   it('creates no files', () => {
     writeFileSync(join(directory, 'record.txt'), 'Pupil A was rude.');
     spawnSync(process.execPath, [bin, 'record.txt'], { cwd: directory, env: { HOME: directory } });
