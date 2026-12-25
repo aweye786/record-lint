@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Check the wording of a school incident record in your browser." />
+    <title>record-lint: check the wording of an incident record</title>
+    <!-- An empty icon, so the browser does not ask the server for one. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./playground/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Check the wording of an incident record</h1>
+      <p class="promise">
+        <strong>Nothing you type leaves this page.</strong> The checks run in your browser.
+      </p>
+      <noscript><p class="promise">This page needs JavaScript to check a record.</p></noscript>
+    </header>
+
+    <main>
+      <div class="columns">
+        <section aria-labelledby="record-heading">
+          <h2 id="record-heading"><label for="record">Your record</label></h2>
+          <p id="record-hint">Use initials or “Pupil A”, not names.</p>
+          <!-- Spelling, translation and form-restore features can copy text out of a page. -->
+          <textarea
+            id="record"
+            rows="12"
+            aria-describedby="record-hint"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            translate="no"
+            data-gramm="false"
+          ></textarea>
+          <p class="actions">
+            <button type="button" id="example">Load example</button>
+            <button type="button" id="clear">Clear</button>
+          </p>
+        </section>
+
+        <section aria-labelledby="findings-heading">
+          <h2 id="findings-heading">Findings</h2>
+          <p id="summary" role="status">Nothing to check yet</p>
+          <div id="results" hidden>
+            <p>Only the wording is checked, not whether the record is accurate, fair or complete.</p>
+            <h3>Marked copy</h3>
+            <div id="copy" class="copy" translate="no"></div>
+            <ol id="findings" translate="no"></ol>
+          </div>
+        </section>
+      </div>
+
+      <section class="about" aria-labelledby="about-heading">
+        <h2 id="about-heading">What this checks</h2>
+        <ul id="rules"></ul>
+        <p>Words inside quotation marks are treated as what someone said, and are not checked.</p>
+
+        <h2>What it does not do</h2>
+        <ul id="limits">
+          <li>It does not understand what you wrote. It misses things and sometimes flags what is fine.</li>
+          <li>It works on English, written in the UK style.</li>
+          <li>
+            <strong>It is not a safeguarding tool.</strong> It does not detect risk, harm or disclosures. If
+            something worries you, follow your school’s safeguarding procedure.
+          </li>
+          <li>Your school’s own recording policy comes first.</li>
+        </ul>
+
+        <h2>Your privacy</h2>
+        <p>
+          Once loaded, the page asks for nothing more, sends nothing and saves nothing. Its content security
+          policy tells your browser to block scripts from other sites and background connections.
+        </p>
+        <p>
+          It cannot protect you from browser extensions that read pages, software on your computer or someone
+          looking at your screen. GitHub, which hosts the page, can see that you visited it, but not what you
+          type. On a shared computer, press Clear and close the tab when you finish.
+        </p>
+
+        <p>
+          <a href="https://github.com/aweye786/record-lint" target="_blank" rel="noopener noreferrer"
+            >Source code on GitHub (opens in a new tab)</a
+          >
+        </p>
+        <p>
+          <a
+            href="https://github.com/aweye786/record-lint/blob/main/docs/design.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            >How it works and where it goes wrong (opens in a new tab)</a
+          >
+        </p>
+      </section>
+    </main>
+
+    <footer>record-lint <span id="version"></span></footer>
+  </body>
+</html>

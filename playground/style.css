@@ -1,0 +1,234 @@
+/*
+ * A record marked up in pen: a ruled margin, red for errors and ochre for
+ * warnings. Severity is also given by the underline (solid or dashed) and in
+ * words. System fonts only, and nothing moves.
+ */
+:root {
+  color-scheme: light dark;
+  --ground: #edf0f4;
+  --sheet: #fff;
+  --ink: #172033;
+  --muted: #485366;
+  --edge: #687385;
+  --pen: #1b49b5;
+  --error: #a8201a;
+  --warning: #7a4f00;
+  --error-wash: #fbe7e5;
+  --warning-wash: #fcefcf;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #11161e;
+    --sheet: #1a212c;
+    --ink: #e8edf4;
+    --muted: #aeb9c9;
+    --edge: #7c899e;
+    --pen: #9bb9ff;
+    --error: #ff9f97;
+    --warning: #f2c264;
+    --error-wash: #44232a;
+    --warning-wash: #3b2e10;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  max-width: 24ch;
+  margin: 0 0 1rem;
+  font: 700 clamp(1.6rem, 1.1rem + 2.4vw, 2.5rem) / 1.15 var(--serif);
+}
+
+h2 {
+  margin: 2rem 0 0.25rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+p,
+ul {
+  margin: 0.5rem 0;
+}
+
+a {
+  color: var(--pen);
+}
+
+.promise {
+  max-width: 70ch;
+  padding: 0.75rem 1rem;
+  border-left: 0.35rem solid var(--pen);
+  background: var(--sheet);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2.5rem;
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--serif);
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+button {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--pen);
+  border-radius: 4px;
+  background: var(--sheet);
+  color: var(--pen);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+button:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}
+
+#summary {
+  font: 700 1.5rem/1.3 var(--serif);
+}
+
+/* The margin rule of an exercise book. */
+.copy {
+  padding: 0.75rem 1rem;
+  border-left: 3px double var(--error);
+  background: var(--sheet);
+  font: 1.0625rem/2 var(--serif);
+  white-space: pre-wrap;
+}
+
+mark {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+mark.error {
+  background: var(--error-wash);
+  text-decoration-color: var(--error);
+}
+
+mark.warning {
+  background: var(--warning-wash);
+  text-decoration-color: var(--warning);
+  text-decoration-style: dashed;
+}
+
+sup {
+  margin: 0 0.15em;
+  font:
+    700 0.75rem/0 system-ui,
+    sans-serif;
+  user-select: none;
+}
+
+#findings {
+  padding-left: 2rem;
+}
+
+#findings li {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 0.35rem solid var(--error);
+  background: var(--sheet);
+}
+
+#findings li.warning {
+  border-left: 0.35rem dashed var(--warning);
+}
+
+#findings li::marker {
+  font-weight: 700;
+}
+
+#findings p {
+  margin: 0 0 0.35rem;
+}
+
+li.error strong {
+  color: var(--error);
+}
+
+li.warning strong {
+  color: var(--warning);
+}
+
+code {
+  color: var(--muted);
+}
+
+.suggestion {
+  color: var(--muted);
+}
+
+.about {
+  max-width: 70ch;
+}
+
+footer {
+  margin-top: 3rem;
+  color: var(--muted);
+}
+
+@media (forced-colors: active) {
+  mark {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+    text-decoration-color: CanvasText;
+  }
+}
