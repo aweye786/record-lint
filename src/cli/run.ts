@@ -32,7 +32,7 @@ Options:
   --rule <id>[=error|warning]  Switch a rule on, or change its severity
   --disable <id>               Switch a rule off
   --format <human|json>        Output format (default: human)
-  --help                       Show this help
+  -h, --help                   Show this help
   --version                    Show the version
 
 Where --rule and --disable name the same rule, the later one wins.
@@ -89,7 +89,7 @@ function parse(argv: readonly string[]) {
         rule: { type: 'string', multiple: true },
         disable: { type: 'string', multiple: true },
         format: { type: 'string', default: 'human' },
-        help: { type: 'boolean', default: false },
+        help: { type: 'boolean', short: 'h', default: false },
         version: { type: 'boolean', default: false },
       },
     });
@@ -134,6 +134,9 @@ async function execute(argv: readonly string[], io: Io): Promise<number> {
     }
     reports.push({ file, text, diagnostics: lint(text, { rules }) });
   }
+
+  // "0 errors" under "cannot read" would look like a clean record.
+  if (reports.length === 0 && values.format === 'human') return EXIT_USAGE;
 
   io.out(values.format === 'json' ? formatJson(reports) : formatHuman(reports));
   if (unreadable) return EXIT_USAGE;

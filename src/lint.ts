@@ -30,14 +30,20 @@ function isWithin(spans: readonly Span[], offset: number): boolean {
 const SETTINGS: readonly string[] = ['off', 'warning', 'error'] satisfies RuleSetting[];
 
 /** Options may come from plain JavaScript or a file, so check them at run time. */
-function checkOptions(rules: Readonly<Record<string, unknown>>, extraWords: readonly ExtraWord[]): void {
+function checkOptions(
+  rules: Readonly<Record<string, unknown>>,
+  extraWords: readonly Partial<Record<keyof ExtraWord, unknown>>[],
+): void {
   for (const [id, setting] of Object.entries(rules)) {
     if (!isRuleId(id)) throw new TypeError(`Unknown rule: ${id}`);
     if (setting !== undefined && !SETTINGS.includes(setting as string)) {
       throw new TypeError(`Invalid setting for ${id}: expected "off", "warning" or "error"`);
     }
   }
-  for (const { phrase } of extraWords) {
+  for (const { phrase, suggestion } of extraWords) {
+    if (typeof phrase !== 'string' || typeof suggestion !== 'string') {
+      throw new TypeError('An extra word needs a phrase and a suggestion, both text');
+    }
     const parts = words(phrase);
     // Anything else could never match, which would fail silently.
     if (parts.length === 0 || !parts.every(isWord)) {
@@ -52,6 +58,7 @@ function checkOptions(rules: Readonly<Record<string, unknown>>, extraWords: read
  */
 export function lint(text: string, options: LintOptions = {}): Diagnostic[] {
   const { rules = {}, extraWords = [] } = options;
+  if (typeof text !== 'string') throw new TypeError('The record to check must be a string');
   checkOptions(rules, extraWords);
 
   const document = parseDocument(text);
