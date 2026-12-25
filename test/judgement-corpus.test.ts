@@ -19,7 +19,7 @@ Y9 corridor, after P3. Pupil A was [[cocky]] with me when I asked for his planne
 Pupil A was [[fuming]] when he came in from break. He threw his bag at the radiator.
 Pupil A was [[being silly]] on the carpet and would not cross his legs. Moved to thinking chair for 5 mins.
 Supporting Pupil A 1:1 in maths. He tore the worksheet in half and went under the table. I offered his now and next board. He came out after 6 mins and used the fidget toy.
-Pupil A has [[no respect for]] staff. He was [[smug]] when SLT arrived.
+Pupil A [[has no respect]] for staff. He was [[smug]] when SLT arrived.
 Child A bit Child B on the forearm during choosing time. Skin not broken. Cold compress applied. Child A said "he took my dinosaur".
 Pupil B told me that Pupil A pushed him on purpose. I did not see the push.
 Pupil A said Pupil B had been rude about his mum. Both pupils were spoken to separately by HOY.
@@ -43,7 +43,7 @@ Pupil A was dysregulated and hit the wall with his fist four times. He showed di
 OT session: Pupil A spent ten minutes manipulating the playdough and small beads. No concerns.
 Pupil A shared a manipulated image of Pupil B in a group chat. DSL informed 2.10pm.
 Pupil A is [[manipulating]] the TA to get extra breaks.
-Pupil A is very [[manipulative]] and plays staff off against each other.
+Pupil A is very [[manipulative]] and [[plays staff off]] against each other.
 The match kicked off at 12:30. Pupil A tackled Pupil B and both fell over.
 Pupil A was kicked off the computer by Pupil B. He shouted and hit the desk.
 Pupil A kicked off from the centre spot and Pupil B ran into him.
@@ -84,7 +84,7 @@ He said he didn't care in a really {{rude}} tone.
 Pupil A [[deliberatly]] tipped water on Pupil B's bag.
 Pupil A was [[agressive]] towards the lunchtime supervisor.
 Pupil A {{purposefully}} knocked the tray out of Pupil B's hands.
-Pupil A had [[no remorse]] and laughed when I told him Pupil B was hurt.
+Pupil A [[had no remorse]] and laughed when I told him Pupil B was hurt.
 Pupil A was [[in a right mood]] this morning. Came in at 9:15.
 Pupil A was [[in a strop]] because mum forgot his PE kit.
 Pupil A [[pretended not to hear]] me and carried on running down the corridor.
@@ -120,7 +120,7 @@ Pupil A [[refused to cooperate]] with the search.
 Reception, outdoor area 10.05. Child C pushed the trike into Child D's legs. Child D cried and showed me a red mark on her shin.
 Y8 Pupil A was [[being a right pain]] in the canteen.
 During handwriting intervention Pupil A snapped her pencil and said it was too hard. We had a movement break.
-Pupil A was in a [[vile]] mood after contact with dad at the weekend.
+Pupil A was [[in a vile mood]] after contact with dad at the weekend.
 1:1 LSA here. Pupil A became distressed when the timer ran out, he screamed and threw 2 cushions. No one hurt.
 Pupil A told the LSA he had been kicking off at home as well.
 Mum rang to say Pupil A had been called a liar by Pupil B on the bus.
@@ -205,7 +205,7 @@ It is unclear if Pupil A pushed the display over deliberately or tripped.
 Pupil A was stood on the table, arms folded, and told me I couldn't make him get down.
 CCTV shows Pupil A take the bag at 13.02. He looks round and then puts it in a bin.
 Pupil A was throwing the ball at the wall. It rebounded and hit Pupil B in the face by accident.
-Pupil A had a massive [[strop]] in the PE changing rooms over the wrong shorts.
+Pupil A [[had a massive strop]] in the PE changing rooms over the wrong shorts.
 Pupil A [[went off on one]] at the dinner lady.
 Pupil A was [[being a pain]] during phonics so I moved him next to me.
 Pupil A said he had a pain in his chest and felt sick. Office called home.
@@ -214,7 +214,7 @@ Pupil A was stimming by flapping his hands and Pupil B copied him and laughed.
 Pupil A has been [[picking on]] Pupil C since they stopped being friends.
 Pupil A flicked paint. When I asked why he said he was bored.
 Pupil A [[was mean to]] Pupil B and told her she could not play.
-Pupil A was {{swinging on his chair to annoy me}}.
+Pupil A was swinging on his chair [[to annoy me]].
 I overheard Pupil A tell Pupil B he was stupid. Reported to HOY.
 Pupil A tried to provoke Pupil B by calling his mum names.
 Pupil A was given a detention for [[rudeness]] by his maths teacher.
@@ -234,7 +234,7 @@ There was no aggression from either pupil.
 Pupil A showed no aggression and walked away as he has been practising.
 Pupil A threw a full on [[tantrum]] when the ipad was put away.
 Pupil A's dad was [[aggressive]] at the gate and swore at the crossing patrol.
-Pupil A bossed the others about and {{acted like he owned the place}}.
+Pupil A bossed the others about and acted [[like he owned the place]].
 Pupil A was laughing with friends. I could not see what had caused it.
 Pupil A used his words to tell me he needed space. He came back in 4 mins.
 Pupil A was very [[stubborn]] and stayed on the bench until 1.25.
@@ -286,14 +286,14 @@ Pupil A threw the counters off the table and tipped the chair. He then hid behin
 Pupil A stamped on the glue stick. Glue on the carpet, table 4.
 Pupil A said the food tech teacher picks on him.
 Pupil A told his friend to go and hit Pupil B. Pupil B was hit twice on the arm.
-Pupil A was [[goading]] Pupil B to jump off the wall.
+Pupil A was [[goading Pupil B]] to jump off the wall.
 Pupil A got 12 out of 20 in the spelling test and ripped it up.
 Pupil A wrote [[rude]] words on the desk in marker pen.
 Pupil A made a <<rude>> hand gesture (middle finger) to the crossing patrol.
 Pupil A made fun of Pupil B's lunch, holding his nose and saying it stinks.
 Pupil A was cross that the computers were off. He banged his hands on the keyboard.
 Pupil A is a lovely lad but can be [[lazy]] and [[easily led]].
-Pupil A has [[no respect for]] authority.
+Pupil A [[has no respect]] for authority.
 Pupil A {{doesn't care}} about consequences.
 Pupil A was [[acting hard]] in front of his mates.
 Pupil A was [[throwing his weight around]] in the lunch queue.
@@ -346,12 +346,12 @@ Pupil A took his shoes off and threw one on the roof [[on purpose]].
 Pupil A went into the wrong toilets by mistake, not on purpose, and was laughed at.
 Pupil A was accused of being a bully by another parent. Meeting booked for Thurs.
 Pupil A lost his glasses and {{lost it}} with his friend who had hidden them.
-Pupil A was {{in a mard}} all afternoon.
+Pupil A was [[in a mard]] all afternoon.
 Pupil A [[had a paddy]] when his tower fell.
 Pupil A was [[showing off]] to the girls and fell off the wall.
 Pupil A was showing off his new trainers when Pupil B stood on them.
 Pupil A told me to do one. I gave him a C2.
-Pupil A is very {{needy}} and {{clingy}}.
+Pupil A [[is very needy]] and {{clingy}}.
 Pupil A was laughing hysterically and could not stop for several mins.
 Pupil A was stuck in a loop asking the same question. Visual timetable shown.
 Pupil A {{acted out}} at the end of the day, throwing blocks.

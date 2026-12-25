@@ -33,6 +33,11 @@ Student 1 threw the chair out of frustration.
 Student 2 knew it was against the rules.
 I said no and she got upset.
 Pupil A, who was annoyed, left the room.
+Pupil A enjoyed upsetting the younger ones.
+Pupil A didn't like being told no.
+She couldn't handle losing the game.
+Pupil B resents being moved.
+Pupil A was hoping I would send him home.
 ```
 
 ## Accepted
@@ -57,6 +62,9 @@ Pupil A wanted to know why he had lost his break.
 He tried to hurt himself.
 They were sitting cross-legged on the carpet.
 Mum rang the office. She was worried about the trip.
+Pupil A enjoyed his lunch.
+Pupil A does not like loud hand dryers.
+Pupil A was desperate to go to the toilet.
 ```
 
 ## Limits
@@ -74,6 +82,8 @@ Mum rang the office. She was worried about the trip.
 - "Knew" is flagged only before words that make it a claim about awareness ("knew it was", "knew he",
   "knew what she"). "Knew the answer" is left alone.
 - "Visibly upset" is left alone, because it says how the pupil looked. What was seen is still more useful.
+- "Enjoyed" is flagged only before an unkind act, and "didn't like" and "couldn't handle" only before being told,
+  losing and similar. Noise, touch and food may be a need, so they are left alone.
 - Negated states ("he was not angry") are not flagged. "Didn't want to" and "was not happy" are.
 - A feeling after another description is missed: "he was winded and upset".
 - "Distressed", "excited", "confused" and "tired" are not on the list. They are often used for what can be

@@ -141,7 +141,7 @@ const RECORDS = [
   '11.30 He had a meltdown in the hall. He was under the bench for 20 mins with his hood up.',
   'At 12.10 Child A pushed in the queue. [m|He gets really angry] if he is not first.',
   'Period 6 [m|Student 5 hated] being moved and tore up the seating plan.',
-  'At 10:50 Child A [M|was desperate] to be picked and when he wasnt he kicked the cones over.',
+  'At 10:50 [m|Child A was desperate to] be picked and when he wasnt he kicked the cones over.',
   '1.15pm TA took Child A to the calm corner. She felt he needed some time away from the others.',
   'Breaktime. Child A had upset Child B by calling her names. Child B told me and I spoke to both.',
   'Last period, Student 11 was angry looking and had his fists up.',
