@@ -568,7 +568,7 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     ],
     kind: 'loaded',
     suggestion: 'List what was seen and heard, and how long it lasted.',
-    literalBefore: ['health', 'maths', 'arithmetic', 'card', 'cards'],
+    literalBefore: ['health', 'maths', 'arithmetic', 'card', 'cards', 'chart', 'book'],
   },
   {
     // "Meltdown" is not here: it is also a term used in autism support.

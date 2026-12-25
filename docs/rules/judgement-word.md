@@ -6,7 +6,10 @@ Default severity: error.
 
 Words and phrases that describe a person's character, guess at why they did something, or colour an
 action instead of describing it. The list is a typed table in
-[`src/rules/judgement-words.ts`](../../src/rules/judgement-words.ts). Every entry carries a suggestion.
+[`src/rules/judgement-words.ts`](../../src/rules/judgement-words.ts). Wording that
+comes in many near variants is held as patterns in
+[`src/rules/judgement-patterns.ts`](../../src/rules/judgement-patterns.ts), such as "(loving|loves) the
+(attention|drama)". Every entry carries a suggestion.
 
 ## Why
 
@@ -46,6 +49,15 @@ Pupil A was threatening towards the caretaker.
 Pupil A said his mum was coming. He was rude to staff.
 Pupil A was up to no good.
 Pupil A is bone idle.
+Pupil A was loving the attention.
+Pupil A hid the pens just to wind me up.
+Pupil A showed no interest in putting it right.
+Pupil A had a chip on his shoulder.
+Pupil A was charging about like a lunatic.
+Pupil A got what he deserved.
+Mum makes excuses for him.
+Mrs T was unprofessional.
+As usual Pupil A was rude.
 ```
 
 ## Accepted
@@ -86,6 +98,16 @@ Pupil A had to play an aggressive shopkeeper.
 In Pupil A's words, his dad was a vicious drunk.
 Pupil A's account was that a rude man followed her.
 Pupil A: dad is horrible to me
+Petty cash was missing from the drawer.
+Pupil A left at 3:15 as usual.
+Pupil A enjoyed the drama workshop.
+Pupil A asked to get out of the pool.
+Pupil A threw a handful of gravel.
+Pupil A showed no interest in his lunch.
+Pupil A has no control over his left hand.
+Pupil A has a demand avoidance profile.
+Pupil B said Pupil A loves winding him up.
+Mum said dad couldn't care less.
 ```
 
 ## Matching
@@ -104,6 +126,9 @@ Pupil A: dad is horrible to me
 - A match is skipped when it names a topic or a category: "the policy on aggression", "logged as defiance",
   or a need, score or symptom: "the EHCP lists verbal aggression as a need", "violent seizures".
 - A match is skipped when it describes an animal, a character in a story or a part in a play.
+- "As usual", "yet again" and similar are reported only beside another reported word: "as usual he was rude".
+- "Doesn't care", "never turns up" and similar are reported only straight after a parent or carer. For a pupil they
+  belong to [mind-reading](mind-reading.md) and [absolute-language](absolute-language.md).
 - Common misspellings of a few entries are matched, such as "agressive" and "deliberatly".
 
 ## Speech without quotation marks
@@ -133,7 +158,13 @@ not, although it may be.
   "is a nightmare" and "snapped" on its own.
 - "Bullying" and "inappropriate", which schools also use as the names of categories.
 
+- Praise, such as "a lovely lad". The spec asks for opinion in general, but these rules were written for labels that
+  can do harm.
+
 ## Known limits
+
+- Idiom has no end. In sentences not used to write the patterns, about half of the opinions were found.
+- "Stirring the pot", "spat his dummy out" and "can't be told" are missed, because each also has a plain meaning.
 
 - A character called by name is taken for a person: "explain why Scrooge is selfish".
 - Opinion is missed when the pupil and the relative just mentioned could both be "he": "Pupil A said his dad was

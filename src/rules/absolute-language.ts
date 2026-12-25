@@ -14,8 +14,9 @@ import type { Finding, Rule } from './types.js';
 /**
  * `general` is a claim in any tense. `repeated` and `occasion` can also describe
  * one incident ("was constantly tapping"), so they count in the present only.
+ * `forever` counts in "is forever calling out", but not in "took forever".
  */
-type Term = 'general' | 'repeated' | 'occasion' | 'never';
+type Term = 'general' | 'repeated' | 'occasion' | 'never' | 'forever';
 
 const TERMS: readonly (readonly [string, Term])[] = [
   ['always', 'general'],
@@ -27,6 +28,25 @@ const TERMS: readonly (readonly [string, Term])[] = [
   ['all of the time', 'repeated'],
   ['every single lesson', 'repeated'],
   ['every single day', 'repeated'],
+  ...[
+    'non stop',
+    'nonstop',
+    'endlessly',
+    'relentlessly',
+    'perpetually',
+    'day in day out',
+    'day after day',
+  ].map((phrase) => [phrase, 'repeated'] as const),
+  ...['at every opportunity', 'every chance he gets', 'every chance she gets', 'every chance they get'].map(
+    (phrase) => [phrase, 'repeated'] as const,
+  ),
+  // "Uses a laptop every lesson" is a routine, so what happens is part of the phrase.
+  ...['this', 'it', 'the same', 'the same thing', 'like this'].flatMap((what) =>
+    ['lesson', 'day', 'week', 'morning', 'break', 'lunchtime'].map(
+      (when) => [`${what} every ${when}`, 'repeated'] as const,
+    ),
+  ),
+  ['forever', 'forever'],
   ['every time', 'occasion'],
   ['everytime', 'occasion'],
   ['every single time', 'occasion'],
@@ -216,6 +236,8 @@ function applies(sentence: Sentence, match: Match<Term>, context: Context): bool
   if (value === 'general' && /^(?:can|could|may)$/.test(before)) return false;
   if (LINKS.has(before) && sentence[last + 1]?.norm === 'to') return false;
   if (isStandingFact(sentence, match)) return false;
+  if (value === 'forever' && !(LINKS.has(before) && (sentence[last + 1]?.norm ?? '').endsWith('ing')))
+    return false;
   if (value === 'never' && isSingleEvent(sentence, match)) return false;
   if ((value === 'repeated' || value === 'occasion') && isWithinIncident(sentence, match)) return false;
   if (context.aboutPupil[first] === true) return isLinkedToPupil(sentence, first, context);

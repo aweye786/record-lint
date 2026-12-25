@@ -5,7 +5,7 @@ Default severity: warning.
 ## What it flags
 
 "Always", "never", "constantly", "continually", "continuously", "all the time", "every time", "each time",
-"every single lesson" and "every single day", when the nearest subject in the sentence is a pupil.
+"every single lesson", "every single day", "this every lesson", "at every opportunity", "is forever" and similar, when the nearest subject in the sentence is a pupil.
 
 ## Why
 
@@ -27,6 +27,8 @@ Pupil A's behaviour is always worse after lunch.
 Hes always doing this.
 Everytime he is told no he screams.
 Student 1 does this every single lesson.
+Pupil A does this every day.
+Pupil A is forever calling out.
 ```
 
 ## Accepted
@@ -51,6 +53,8 @@ The register shows they have never been late.
 Pupil A never eats nuts because of an allergy.
 Pupil A is always supported by a one-to-one.
 Pupil A always wears a medical band.
+Pupil A uses a laptop every lesson.
+It took Pupil A forever to find his shoes.
 ```
 
 ## Limits
