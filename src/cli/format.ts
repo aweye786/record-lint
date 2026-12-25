@@ -96,7 +96,14 @@ export function formatHuman(reports: readonly FileReport[]): string {
   return `${output.join('\n')}\n`;
 }
 
+/** What `JSON.stringify` leaves raw that could still act on a terminal. */
+const UNESCAPED = /[\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+const escape = (character: string): string => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+
 export function formatJson(reports: readonly FileReport[]): string {
   const files = reports.map(({ file, diagnostics }) => ({ file, diagnostics }));
-  return `${JSON.stringify({ files, ...totals(reports) }, null, 2)}\n`;
+  const json = JSON.stringify({ files, ...totals(reports) }, null, 2);
+  // These can only occur inside strings, where the escape means the same thing.
+  return `${json.replaceAll(UNESCAPED, escape)}\n`;
 }

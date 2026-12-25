@@ -79,6 +79,16 @@ describe('command line', () => {
     });
   });
 
+  it('escapes control characters in JSON without changing what it says', async () => {
+    // A C1 escape, a right-to-left override and DEL, which JSON may carry raw.
+    const file = 'a\u009b\u202e\u007f.txt';
+    const result = await cli(['--format', 'json', file], { [file]: 'At 10:15 he \u009b was angry' });
+    expect(result.out).not.toMatch(/[\u007f-\u009f\u202e]/);
+    expect(JSON.parse(result.out)).toMatchObject({
+      files: [{ file, diagnostics: [{ excerpt: 'he \u009b was angry' }] }],
+    });
+  });
+
   it('switches rules on and off and changes severity', async () => {
     const text = 'Jordan Smith was rude.';
     const off = await cli(['--disable', 'judgement-word', '--disable=vague-time'], {}, text);
