@@ -35,6 +35,8 @@ Options:
   --help                       Show this help
   --version                    Show the version
 
+Where --rule and --disable name the same rule, the later one wins.
+
 Rules, with their defaults:
 ${RULE_LIST}
 
@@ -49,23 +51,32 @@ function ruleId(value: string): RuleId {
   return value;
 }
 
-function ruleSettings(
-  enable: readonly string[],
-  disable: readonly string[],
-): Partial<Record<RuleId, RuleSetting>> {
-  const settings: Partial<Record<RuleId, RuleSetting>> = {};
-  for (const argument of enable) {
-    const [name = '', severity, ...rest] = argument.split('=');
+interface Flag {
+  readonly name: string;
+  readonly value: string;
+}
+
+/** Applies --rule and --disable in the order given, so a later flag wins. */
+function ruleSettings(flags: readonly Flag[]): Partial<Record<RuleId, RuleSetting>> {
+  const settings = new Map<RuleId, RuleSetting>();
+  for (const { name: flag, value } of flags) {
+    if (flag === 'disable') {
+      settings.set(ruleId(value), 'off');
+      continue;
+    }
+    const [name = '', severity, ...rest] = value.split('=');
     const id = ruleId(name);
     if (rest.length > 0 || (severity !== undefined && severity !== 'error' && severity !== 'warning')) {
       throw new UsageError(`expected --rule ${name}=error or --rule ${name}=warning`);
     }
-    // With no severity, a rule that is off by default comes on as a warning.
-    if (severity !== undefined) settings[id] = severity;
-    else if (RULES.some((rule) => rule.id === id && rule.defaultSetting === 'off')) settings[id] = 'warning';
+    // With no severity, the rule is switched on: at its default, or as a warning
+    // if it is off by default. A severity given earlier is kept.
+    if (severity !== undefined) settings.set(id, severity);
+    else if (RULES.some((rule) => rule.id === id && rule.defaultSetting === 'off')) {
+      settings.set(id, settings.get(id) === 'error' ? 'error' : 'warning');
+    } else if (settings.get(id) === 'off') settings.delete(id);
   }
-  for (const name of disable) settings[ruleId(name)] = 'off';
-  return settings;
+  return Object.fromEntries(settings);
 }
 
 function parse(argv: readonly string[]) {
@@ -73,9 +84,10 @@ function parse(argv: readonly string[]) {
     return parseArgs({
       args: [...argv],
       allowPositionals: true,
+      tokens: true,
       options: {
-        rule: { type: 'string', multiple: true, default: [] },
-        disable: { type: 'string', multiple: true, default: [] },
+        rule: { type: 'string', multiple: true },
+        disable: { type: 'string', multiple: true },
         format: { type: 'string', default: 'human' },
         help: { type: 'boolean', default: false },
         version: { type: 'boolean', default: false },
@@ -87,7 +99,7 @@ function parse(argv: readonly string[]) {
 }
 
 async function execute(argv: readonly string[], io: Io): Promise<number> {
-  const { values, positionals } = parse(argv);
+  const { values, positionals, tokens } = parse(argv);
   if (values.help) {
     io.out(HELP);
     return EXIT_OK;
@@ -99,7 +111,13 @@ async function execute(argv: readonly string[], io: Io): Promise<number> {
   if (values.format !== 'human' && values.format !== 'json') {
     throw new UsageError('--format must be "human" or "json"');
   }
-  const rules = ruleSettings(values.rule, values.disable);
+  const rules = ruleSettings(
+    tokens.flatMap((token) =>
+      token.kind === 'option' && (token.name === 'rule' || token.name === 'disable')
+        ? [{ name: token.name, value: token.value }]
+        : [],
+    ),
+  );
 
   const reports: FileReport[] = [];
   let unreadable = false;

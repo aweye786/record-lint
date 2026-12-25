@@ -67,6 +67,8 @@ node dist/cli/bin.js --disable vague-time record.txt
 node dist/cli/bin.js --rule possible-name --rule mind-reading=error record.txt
 ```
 
+Where `--rule` and `--disable` name the same rule, the later one wins.
+
 `npm link` puts it on your path as `record-lint`. Exit status is 0 when there are no errors (warnings are
 allowed), 1 when there are errors, and 2 for bad usage, an unreadable file or a report that could not be written. Input must be UTF-8 text; a
 file in another encoding, such as UTF-16, is refused.
