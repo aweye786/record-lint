@@ -161,18 +161,17 @@ tool.
 
 Each of these is reported although it arguably should not be.
 
-| Text                                                      | Rule              | Cause                                            |
-| --------------------------------------------------------- | ----------------- | ------------------------------------------------ |
-| `The behaviour policy on aggression was read to Pupil A.` | judgement-word    | A listed word used as a topic.                   |
-| `Pupil A said that Pupil B was rude.`                     | judgement-word    | Speech reported without quotation marks.         |
-| `Pupil A kicked off from the centre spot.`                | judgement-word    | A literal use the exception list does not cover. |
-| `Staff asked whether the damage was deliberate.`          | judgement-word    | A question, not a claim.                         |
-| `Pupil A knew the answer to question 3.`                  | mind-reading      | "Knew" about something that was observed.        |
-| `The register shows they have never been late.`           | absolute-language | A counted, factual "never".                      |
-| `Pupil A was not loud, rude or aggressive.`               | judgement-word    | A comma ends the reach of "not".                 |
-| `Neither Pupil A nor Pupil B was rude.`                   | judgement-word    | A negative subject with names is not read.       |
-| `At half ten Pupil A left.`                               | vague-time        | Only some ways of writing a time are read.       |
-| `At twenty past nine Pupil A left.`                       | vague-time        | The same.                                        |
+| Text                                                      | Rule              | Cause                                              |
+| --------------------------------------------------------- | ----------------- | -------------------------------------------------- |
+| `The behaviour policy on aggression was read to Pupil A.` | judgement-word    | A listed word used as a topic.                     |
+| `Pupil A said that Pupil B was rude.`                     | judgement-word    | Speech reported without quotation marks.           |
+| `Pupil A kicked off from the centre spot.`                | judgement-word    | A literal use the exception list does not cover.   |
+| `Staff asked whether the damage was deliberate.`          | judgement-word    | A question, not a claim.                           |
+| `Pupil A knew the answer to question 3.`                  | mind-reading      | "Knew" about something that was observed.          |
+| `The register shows they have never been late.`           | absolute-language | A counted, factual "never".                        |
+| `Pupil A was not loud, rude or aggressive.`               | judgement-word    | A comma ends the reach of "not".                   |
+| `Neither Pupil A nor Pupil B was rude.`                   | judgement-word    | A negative subject with names is not read.         |
+| `Half ten, Pupil A left.`                                 | vague-time        | "Half ten" is only read after a word such as "at". |
 
 ## Known false negatives
 

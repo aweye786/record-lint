@@ -353,3 +353,49 @@ describe('judgement-word negation across "or"', () => {
     expect(flagged(AT + text, 'judgement-word')).toHaveLength(1);
   });
 });
+
+describe('vague-time with spoken times', () => {
+  it.each([
+    'at half ten',
+    'around half 10',
+    'just before half one',
+    'twenty past nine',
+    '5 past 2',
+    'twenty-five past nine',
+    'at ten to nine',
+    'by five to three',
+    'it was twenty to two',
+    'at ten thirty',
+    'about nine fifteen',
+    'at playtime',
+    'at dinnertime',
+    'dinner time',
+    'until break',
+    'since lunch',
+    'till registration',
+    'from break',
+  ])('accepts "%s"', (time) => {
+    expect(flagged(`Pupil A left, ${time}.`, 'vague-time')).toEqual([]);
+  });
+
+  it.each([
+    'He cut it in half one time',
+    'At half ten pupils stood up',
+    'About half one of the class left',
+    'He counted from five to ten',
+    'The ratio was ten to one',
+    'He was five to ten minutes late',
+    'He walked ten past one another',
+    'At ten thirty pupils stood up',
+    'first thing',
+    'mid-morning',
+    'at the dinner table',
+    'in the lunch hall',
+    'in the break room',
+    'by the assembly hall',
+    'in the dinner queue',
+    'at the registration desk',
+  ])('does not count "%s" as a time', (text) => {
+    expect(flagged(`Pupil A: ${text}.`, 'vague-time')).toEqual(['']);
+  });
+});
