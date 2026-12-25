@@ -2,12 +2,17 @@ import type { Sentence } from '../text/document.js';
 import { JUDGEMENT_WORDS, type JudgementEntry } from './judgement-words.js';
 import { isNegated } from './negation.js';
 import { findPhrases, indexPhrases, spanOf, words, type Phrase } from './phrases.js';
+import { pupilReferenceLength } from './subjects.js';
 import type { Finding, Rule } from './types.js';
 
 interface Entry {
   readonly kind: JudgementEntry['kind'] | 'custom';
   readonly suggestion: string;
   readonly literalBefore?: readonly string[];
+  readonly literalNear?: readonly string[];
+  readonly literalAfter?: readonly string[];
+  readonly literalEarlier?: readonly string[];
+  readonly followsObject?: boolean;
 }
 
 const BUILT_IN: readonly Phrase<Entry>[] = JUDGEMENT_WORDS.flatMap((entry) =>
@@ -22,10 +27,212 @@ const EXPLANATION: Record<Entry['kind'], string> = {
   custom: 'is on your list of words to avoid',
 };
 
-function isLiteral(sentence: Sentence, last: number, { literalBefore }: Entry): boolean {
-  const next = sentence[last + 1];
-  if (next === undefined || next.joiner === 'punctuation') return false;
-  return literalBefore?.includes(next.norm) ?? false;
+const setOf = (list: string): ReadonlySet<string> => new Set(list.split(' '));
+
+/** How far back or forward to look for context. A bound, so that long sentences stay cheap. */
+const REACH = 14;
+const NEAR = 3;
+
+const normAt = (sentence: Sentence, at: number): string => sentence[at]?.norm ?? '';
+
+/** Whether nothing but a space or hyphen comes between the token at `at` and the one before. */
+function isJoined(sentence: Sentence, at: number): boolean {
+  const token = sentence[at];
+  return token !== undefined && token.joiner !== 'punctuation';
+}
+
+const HELPERS = setOf('was were is are has have had been being got just really still then also again');
+
+function isLiteral(sentence: Sentence, first: number, last: number, entry: Entry): boolean {
+  const { literalBefore = [], literalNear = [], literalAfter = [], literalEarlier = [] } = entry;
+  if (isJoined(sentence, last + 1) && literalBefore.includes(normAt(sentence, last + 1))) return true;
+
+  for (let at = last + 1; at <= last + NEAR && isJoined(sentence, at); at += 1) {
+    if (literalNear.includes(normAt(sentence, at))) return true;
+  }
+  if (literalAfter.length > 0) {
+    for (let at = first - 1; at >= Math.max(0, first - NEAR) && isJoined(sentence, at + 1); at -= 1) {
+      if (literalAfter.includes(normAt(sentence, at))) return true;
+      if (!HELPERS.has(normAt(sentence, at))) break;
+    }
+  }
+  if (literalEarlier.length === 0) return false;
+  const earlier = sentence.slice(Math.max(0, first - REACH), first).map((token) => token.norm);
+  return literalEarlier.some((phrase) => ` ${earlier.join(' ')} `.includes(` ${phrase} `));
+}
+
+const TOPIC_NOUNS = setOf(
+  'policy policies assembly lesson workshop book story poster leaflet unit training ' +
+    'talk session time display rule rules',
+);
+const FILED = setOf('logged recorded coded categorised listed filed');
+const TOPIC_FILLERS = setOf('physical verbal violent aggressive managing the and');
+const BEHAVIOUR = setOf('behaviour behaviours behavior');
+
+/** The word names a subject or a category: "the policy on aggression", "logged as defiance". */
+function isTopic(sentence: Sentence, first: number, last: number): boolean {
+  let after = last + 1;
+  if (isJoined(sentence, after) && BEHAVIOUR.has(normAt(sentence, after))) after += 1;
+  if (isJoined(sentence, after) && TOPIC_NOUNS.has(normAt(sentence, after))) return true;
+
+  // A count from a behaviour log: "1x defiance".
+  if (isJoined(sentence, first) && /^\d+x$/u.test(normAt(sentence, first - 1))) return true;
+
+  let at = first - 1;
+  while (at > first - NEAR && isJoined(sentence, at + 1) && TOPIC_FILLERS.has(normAt(sentence, at))) at -= 1;
+  if (!isJoined(sentence, at + 1)) return false;
+  const link = normAt(sentence, at);
+  if (link === 'on' || link === 'about') return TOPIC_NOUNS.has(normAt(sentence, at - 1));
+  if (link === 'of') return normAt(sentence, at - 1) === 'risk';
+  if (link !== 'as' && link !== 'under') return false;
+  // "Logged on the system as defiance".
+  return sentence.slice(Math.max(0, at - 5), at).some(({ norm }) => FILED.has(norm));
+}
+
+/** These need a new subject after them: "said he was rude", but not "said it rudely". */
+const SAYING = setOf(
+  'said says saying stated states claimed claims reported reports explained explains alleged alleges ' +
+    'confirmed confirms agreed agrees disclosed',
+);
+const FEELING = setOf('felt feels thought thinks');
+/** The same, but with a listener first: "told me he was rude", but not "told him rudely". */
+const TELLING = setOf('told tells telling informed reminded warned asked asks');
+/** Whatever follows these is somebody's account or a question, with or without a subject. */
+const HEDGING = setOf(
+  'whether if denied denies denying admitted admits accused accuses accusing apologised apologises apologized ' +
+    'apologising complained complains',
+);
+const CLAUSE_ENDS = setOf('and but then when while after before until which who');
+const LISTENERS = setOf('me us him her them staff');
+const POINTERS = setOf('it that this');
+const DETERMINERS = setOf('the his her their my');
+const COPULAS = setOf("was were is are wasn't isn't had");
+
+const ANSWERS = setOf('no yes ok okay sorry');
+const PEOPLE = setOf(
+  'i we there everyone everybody someone somebody nobody people dad daddy mum mummy mom nan grandad ' +
+    'stepdad stepmum brother sister uncle aunt auntie cousin parents staff',
+);
+const OPINION_HOLDERS = setOf('i we staff');
+
+/** Number of tokens at `at` that could be who or what a new clause is about. */
+function subjectLength(sentence: Sentence, at: number): number {
+  const word = normAt(sentence, at);
+  if (ANSWERS.has(word)) return 0;
+  if (POINTERS.has(word)) return COPULAS.has(normAt(sentence, at + 1)) ? 1 : 0;
+  if (PEOPLE.has(word)) return 1;
+  const pupil = pupilReferenceLength(sentence, at);
+  if (pupil > 0) return pupil;
+  if (DETERMINERS.has(word) || (word.endsWith("'s") && word !== "it's")) return 2;
+  return /^\p{Lu}/u.test(sentence[at]?.raw ?? '') ? 1 : 0;
+}
+
+/** Whether a clause with its own subject starts between a verb of saying and the match. */
+function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean {
+  let at = verb + 1;
+  if (TELLING.has(normAt(sentence, verb))) {
+    const listener = LISTENERS.has(normAt(sentence, at)) ? 1 : subjectLength(sentence, at);
+    // "Told his behaviour was rude" names no listener.
+    if (!COPULAS.has(normAt(sentence, at + listener))) at += listener;
+    // "Told to leave for being rude" and "told off because he was rude" are the writer's words.
+    if (sentence.slice(verb + 1, first).some(({ norm }) => ['to', 'off', 'for'].includes(norm))) return false;
+  }
+  for (; at < first; at += 1) {
+    // "Explained that hitting is unacceptable", but not "said that in a rude way".
+    if (
+      normAt(sentence, at) === 'that' &&
+      sentence.slice(at + 1, first).some(({ norm }) => COPULAS.has(norm))
+    ) {
+      return true;
+    }
+    const length = subjectLength(sentence, at);
+    // "Said sorry to Pupil B": somebody spoken to, not a new subject.
+    if (['to', 'at'].includes(normAt(sentence, at - 1))) continue;
+    if (length > 0 && at + length < first) return true;
+  }
+  return false;
+}
+
+/** Whether a pupil is named, not just called "he", as the subject of a clause after the verb at `verb`. */
+function namesPupil(sentence: Sentence, verb: number, end: number): boolean {
+  let at = verb + 1;
+  if (LISTENERS.has(normAt(sentence, at))) at += 1;
+  if (normAt(sentence, at) === 'that') at += 1;
+  if (at >= end) return false;
+  const length = pupilReferenceLength(sentence, at);
+  return at + length < end && (length === 2 || (length === 1 && /^\p{Lu}{2}/u.test(sentence[at]?.raw ?? '')));
+}
+
+function tellerIsPupil(sentence: Sentence, verb: number): boolean {
+  return [1, 2].some((length) => verb >= length && pupilReferenceLength(sentence, verb - length) === length);
+}
+
+function isToldToStop(sentence: Sentence, verb: number, first: number): boolean {
+  return sentence
+    .slice(verb + 1, first)
+    .some(({ norm }, index, rest) => norm === 'to' && rest[index + 1]?.norm === 'stop');
+}
+
+/**
+ * The word is part of what somebody else said, reported without quotation marks: "he said it was
+ * deliberate", "asked whether it was deliberate". Rewording it would change what was said.
+ */
+function isReported(sentence: Sentence, first: number, followsObject = false): boolean {
+  /** Where an "and" that may join two reported actions was passed. */
+  let joinedAt = -1;
+  // "According to Pupil B, he did it on purpose."
+  if (
+    normAt(sentence, 0) === 'according' &&
+    first < REACH &&
+    !sentence.slice(0, first).some(({ norm }) => CLAUSE_ENDS.has(norm))
+  ) {
+    return true;
+  }
+  for (let at = first - 1; at >= Math.max(0, first - REACH) && isJoined(sentence, at + 1); at -= 1) {
+    const word = normAt(sentence, at);
+    if (word === 'and' && followsObject && joinedAt === -1 && subjectLength(sentence, at + 1) === 0) {
+      joinedAt = at;
+      continue;
+    }
+    if (CLAUSE_ENDS.has(word)) return false;
+    // "Said no so stormed out" ends the speech. "Said he was so rude" does not.
+    if ((word === 'so' || word === 'as') && at < first - 1) return false;
+    if (joinedAt !== -1) {
+      // "He said Pupil B came over and pushed him on purpose": Pupil B did both. In "he said he was
+      // going and deliberately pushed him", the second half may be the writer's, so it is checked.
+      if (SAYING.has(word) || TELLING.has(word)) return namesPupil(sentence, at, joinedAt);
+      continue;
+    }
+    // "If challenged he gets rude" is a claim. "Asked if he was rude" is not.
+    if (word === 'if' && subjectLength(sentence, at + 1) === 0) continue;
+    if (HEDGING.has(word)) return normAt(sentence, at - 1) !== 'as';
+    if (word === 'sorry' && normAt(sentence, at + 1) === 'for') return true;
+    // "Pupil B told him to stop being rude".
+    if (TELLING.has(word) && tellerIsPupil(sentence, at) && isToldToStop(sentence, at, first)) return true;
+    // "I felt he was rude" is still the writer's opinion.
+    const feeling = FEELING.has(word) && !OPINION_HOLDERS.has(normAt(sentence, at - 1));
+    if ((SAYING.has(word) || TELLING.has(word) || feeling) && hasNewSubject(sentence, at, first)) return true;
+  }
+  return false;
+}
+
+const CALLING = setOf('called calls calling');
+const NAMES = setOf('name names word words');
+
+/** "Called Pupil B lazy" reports a word that was used. "Called Pupil B nasty names" does not. */
+function isNameCalled(sentence: Sentence, first: number, last: number): boolean {
+  if (NAMES.has(normAt(sentence, last + 1))) return false;
+  let at = first - 1;
+  if (['a', 'an', 'so', 'really'].includes(normAt(sentence, at))) at -= 1;
+  for (let length = 0; length <= 2; length += 1) {
+    const verb = at - length;
+    if (!isJoined(sentence, verb + 1)) return false;
+    if (!CALLING.has(normAt(sentence, verb))) continue;
+    return (
+      length === 0 || LISTENERS.has(normAt(sentence, at)) || subjectLength(sentence, verb + 1) === length
+    );
+  }
+  return false;
 }
 
 export const judgementWord: Rule = {
@@ -47,7 +254,15 @@ export const judgementWord: Rule = {
     const findings: Finding[] = [];
     for (const sentence of document.sentences) {
       for (const { first, last, value } of findPhrases(sentence, index)) {
-        if (isLiteral(sentence, last, value) || isNegated(sentence, first)) continue;
+        if (
+          isLiteral(sentence, first, last, value) ||
+          isTopic(sentence, first, last) ||
+          isNegated(sentence, first, value.followsObject) ||
+          isReported(sentence, first, value.followsObject) ||
+          isNameCalled(sentence, first, last)
+        ) {
+          continue;
+        }
         const span = spanOf(sentence, first, last);
         const found = sentence
           .slice(first, last + 1)
