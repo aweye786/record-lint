@@ -32,6 +32,7 @@ const ONE_WORD = new RegExp(`^(?:${WORD.source})$`, 'u');
 const SENTENCE_BREAK = /[\u0000.!?…;]/u;
 const HYPHEN = /^[-‐‑]$/u;
 const LINE_BREAK = /\r\n|\r|\n/g;
+const COMBINING = /\p{M}/u;
 
 /** Whether the tokeniser would read this as exactly one token. */
 export function isWord(value: string): boolean {
@@ -39,8 +40,10 @@ export function isWord(value: string): boolean {
 }
 
 export function normalise(word: string): string {
-  // An accented letter may be one code point or two, and they must match.
-  return word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '').normalize('NFC');
+  const plain = word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '');
+  // An accented letter may be one code point or two, and they must match. Only a
+  // word with a combining mark needs composing, and composing every word is slow.
+  return COMBINING.test(plain) ? plain.normalize('NFC') : plain;
 }
 
 function mask(text: string, quoted: readonly Span[]): string {
