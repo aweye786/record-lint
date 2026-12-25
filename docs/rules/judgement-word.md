@@ -49,6 +49,8 @@ Pupil A was prudent with the glue.
 ## Matching
 
 - Whole words, case-insensitive. "rude" does not match "prude".
+- An accented letter matches whether it is stored as one character or as a letter and a combining accent,
+  which matters for words you add yourself.
 - A space and a hyphen are the same, so "attention seeking" and "attention-seeking" both match.
 - The longest entry wins, so "passive aggressive" is reported once.
 - A phrase may wrap onto the next line, but does not match across a comma or a full stop.

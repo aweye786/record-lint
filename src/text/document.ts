@@ -7,7 +7,7 @@ export type Joiner = 'space' | 'hyphen' | 'punctuation';
 export interface Token extends Span {
   /** As written. */
   readonly raw: string;
-  /** Lower case, straight apostrophes, no soft hyphens. Use this for matching. */
+  /** Lower case, straight apostrophes, no soft hyphens, composed (NFC). Use this for matching. */
   readonly norm: string;
   readonly joiner: Joiner;
 }
@@ -39,7 +39,8 @@ export function isWord(value: string): boolean {
 }
 
 export function normalise(word: string): string {
-  return word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '');
+  // An accented letter may be one code point or two, and they must match.
+  return word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '').normalize('NFC');
 }
 
 function mask(text: string, quoted: readonly Span[]): string {

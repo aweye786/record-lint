@@ -81,6 +81,16 @@ describe('judgement-word', () => {
     },
   );
 
+  it.each([
+    ['composed list, decomposed text', 'blas\u00e9', 'blase\u0301'],
+    ['decomposed list, composed text', 'blase\u0301', 'blas\u00e9'],
+    ['decomposed capital', 'b\u00eate', 'BE\u0302TE'],
+  ])('matches an accented extra word however it is encoded: %s', (_, phrase, written) => {
+    const options = { extraWords: [{ phrase, suggestion: 'Say what was done.' }] };
+    // The excerpt is the source text, untouched.
+    expect(flagged(`${AT}He was ${written}.`, 'judgement-word', options)).toEqual([written]);
+  });
+
   it('matches extra words, which win over built-in entries of the same length', () => {
     const [diagnostic] = lint(`${AT}He was a Right-Pain.`, {
       extraWords: [{ phrase: 'right pain', suggestion: 'Say what happened.' }],
