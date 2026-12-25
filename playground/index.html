@@ -44,13 +44,16 @@
         <section class="sheet" aria-labelledby="record-heading">
           <h2 id="record-heading"><label for="record">Your write-up</label></h2>
           <p id="record-hint">
-            Try an invented one first. Use a real record only if your school has approved this page, and write
-            “Pupil A” here, not names.
+            Use a real record only if your school has approved this page. Write “Pupil A”, not names.
           </p>
+          <p id="starting" role="status">
+            Getting ready. If this stays, reload the page or update your browser.
+          </p>
+          <p class="actions"><button type="button" id="example" disabled>Try the example first</button></p>
           <!-- Spelling, translation and form-restore features can copy text out of a page. -->
           <textarea
             id="record"
-            rows="6"
+            rows="4"
             aria-describedby="record-hint"
             autocomplete="off"
             autocorrect="off"
@@ -61,15 +64,14 @@
           ></textarea>
           <p class="actions">
             <button type="button" id="check" class="main" disabled>Check my write-up</button>
-            <button type="button" id="example" disabled>Try an example</button>
             <button type="button" id="clear" disabled hidden>Clear</button>
           </p>
         </section>
 
         <section class="results" aria-labelledby="summary">
-          <h2 id="summary" tabindex="-1">Getting ready</h2>
+          <h2 id="summary" tabindex="-1">Your notes</h2>
           <p id="announce" class="unseen" role="status"></p>
-          <p id="note">If this message stays, reload the page or update your browser.</p>
+          <p id="note"></p>
           <noscript><p>This page needs JavaScript to check a write-up.</p></noscript>
 
           <div id="looks-for">

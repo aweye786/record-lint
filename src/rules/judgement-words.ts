@@ -95,6 +95,9 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
       'threatening tone',
       'threatening behaviour',
       'intimidating manner',
+      'was intimidating',
+      'were intimidating',
+      'being intimidating',
       'intimidating way',
       'intimidating tone',
       'intimidating stare',
@@ -328,7 +331,7 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
         'a complete pain',
         'being a nightmare',
       ],
-      ...['messing about', 'messing around', 'messed about', 'messed around'],
+      ...['messing about', 'messes about', 'messed about', 'mess about', 'messing around', 'messed around'],
       ...[
         'mucking about',
         'mucking around',
@@ -381,6 +384,8 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     suggestion:
       'Describe the action. If you think it was meant, say what you saw or heard that made you think so.',
     followsObject: true,
+    // "Deliberate self-harm" is a clinical term.
+    literalNear: ['self', 'self-harm', 'self-harmed', 'overdose'],
   },
   {
     forms: ['for no reason', 'for no apparent reason', 'for no obvious reason', 'unprovoked'],
@@ -574,10 +579,14 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     forms: [
       ...["couldn't be bothered", 'couldnt be bothered', 'could not be bothered', "can't be bothered"],
       ...['cant be bothered', "couldn't care less", 'couldnt care less', 'could not care less'],
-      ...['bad attitude', 'poor attitude', 'awful attitude', 'terrible attitude'],
     ],
     kind: 'character',
     suggestion: 'Say what work was or was not done and what the pupil said about it.',
+  },
+  {
+    forms: ['bad attitude', 'poor attitude', 'awful attitude', 'terrible attitude'],
+    kind: 'character',
+    suggestion: 'Write down what was said or done, and to whom.',
   },
   {
     forms: [

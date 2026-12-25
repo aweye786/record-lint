@@ -90,13 +90,14 @@ function isTopic(sentence: Sentence, first: number, last: number): boolean {
 }
 
 /** These need a new subject after them: "said he was rude", but not "said it rudely". */
-const SAYING = setOf(
+export const SAYING = setOf(
   'said says saying stated states claimed claims reported reports explained explains alleged alleges ' +
-    'confirmed confirms agreed agrees disclosed',
+    'confirmed confirms agreed agrees disclosed discloses whispered whispers wrote writes texted typed signed ' +
+    'replied sobbed mumbled shouted indicated revealed shared',
 );
 const FEELING = setOf('felt feels thought thinks');
 /** The same, but with a listener first: "told me he was rude", but not "told him rudely". */
-const TELLING = setOf('told tells telling informed reminded warned asked asks');
+export const TELLING = setOf('told tells telling informed reminded warned asked asks');
 /** Whatever follows these is somebody's account or a question, with or without a subject. */
 const HEDGING = setOf(
   'whether if denied denies denying admitted admits accused accuses accusing apologised apologises apologized ' +
@@ -127,6 +128,17 @@ function subjectLength(sentence: Sentence, at: number): number {
   return /^\p{Lu}/u.test(sentence[at]?.raw ?? '') ? 1 : 0;
 }
 
+/** "Deliberately burned", but not "deliberately false". */
+function isAdverbBeforeVerb(sentence: Sentence, at: number): boolean {
+  return (
+    normAt(sentence, at).endsWith('ly') &&
+    isJoined(sentence, at + 1) &&
+    /(?:ed|hurt|hit|cut|broke|threw|bit|left|put|shut|burnt|did|made|took|got|let|pushes|hits|hurts)$/u.test(
+      normAt(sentence, at + 1),
+    )
+  );
+}
+
 /** Whether a clause with its own subject starts between a verb of saying and the match. */
 function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean {
   let at = verb + 1;
@@ -135,7 +147,9 @@ function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean
     // "Told his behaviour was rude" names no listener.
     if (!COPULAS.has(normAt(sentence, at + listener))) at += listener;
     // "Told to leave for being rude" and "told off because he was rude" are the writer's words.
-    if (sentence.slice(verb + 1, first).some(({ norm }) => ['to', 'off', 'for'].includes(norm))) return false;
+    // "Told me he had to hide because the man was vile" is a child's account, so there it ends at the subject.
+    const end = tellerIsPupil(sentence, verb) ? at + 1 : first;
+    if (sentence.slice(verb + 1, end).some(({ norm }) => ['to', 'off', 'for'].includes(norm))) return false;
   }
   for (; at < first; at += 1) {
     // "Explained that hitting is unacceptable", but not "said that in a rude way".
@@ -149,6 +163,8 @@ function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean
     // "Said sorry to Pupil B": somebody spoken to, not a new subject.
     if (['to', 'at'].includes(normAt(sentence, at - 1))) continue;
     if (length > 0 && at + length < first) return true;
+    // "Said dad deliberately burned him": the adverb comes straight after the subject.
+    if (length > 0 && at + length === first && isAdverbBeforeVerb(sentence, first)) return true;
   }
   return false;
 }
@@ -216,20 +232,45 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
   return false;
 }
 
-const FAMILY = setOf(
+export const FAMILY = setOf(
   'dad daddy mum mummy mom nan nanny grandad grandma stepdad stepmum brother sister uncle aunt auntie cousin ' +
-    'parents carer foster',
+    'parents carer foster father mother stepfather stepmother stepbrother stepsister gran granny grandpa ' +
+    'grandfather grandmother boyfriend girlfriend partner',
 );
+/** "Talked about his uncle", "described her stepmum as cruel", "his account was". */
+export const TALKING = setOf('talked talks talking described describes spoke account');
+const WRITERS = setOf('i we');
 const BECOMING = setOf('gets get got');
 const ADVERBS = setOf('so very really always often sometimes also just quite');
 /** "And stormed out" is something the writer saw, not more of the account. */
 const VERB_ENDING = /(?:ed|out|off|up|it|ing)$/u;
 
+/** Where the clause holding the match starts: after a comma, or a word such as "and". */
+function clauseStart(sentence: Sentence, first: number): number {
+  const furthest = Math.max(0, first - 2 * REACH);
+  let start = first;
+  while (start > furthest && isJoined(sentence, start) && !CLAUSE_ENDS.has(normAt(sentence, start - 1))) {
+    start -= 1;
+  }
+  return start;
+}
+
+/** Whether "and that he", "and he" or a bare adjective follows the joining word, and not a comma. */
+function startsAfresh(sentence: Sentence, first: number): boolean {
+  const start = clauseStart(sentence, first);
+  if (!isJoined(sentence, start)) return false;
+  return start === first || normAt(sentence, start) === 'that' || subjectLength(sentence, start) > 0;
+}
+
 /** Whether the words between a joining "and" or comma and the match carry the account on. */
 function carriesOn(sentence: Sentence, first: number, last: number): boolean {
-  let start = first;
-  while (start > 0 && isJoined(sentence, start) && !CLAUSE_ENDS.has(normAt(sentence, start - 1))) start -= 1;
+  const start = clauseStart(sentence, first);
   const between = sentence.slice(start, first).map(({ norm }) => norm);
+  // "And that he hurt her on purpose" is still the account. "And he stormed out" may not be.
+  if (between[0] === 'that') return true;
+  if (subjectLength(sentence, start) > 0 && start < first && !VERB_ENDING.test(normAt(sentence, last))) {
+    return true;
+  }
   if (between.some((word) => COPULAS.has(word) || BECOMING.has(word))) return true;
   return between.every((word) => ADVERBS.has(word)) && !VERB_ENDING.test(normAt(sentence, last));
 }
@@ -239,8 +280,14 @@ function carriesOn(sentence: Sentence, first: number, last: number): boolean {
  * the last thing to reword, so the account runs on past "and" and commas.
  */
 function isFamilyAccount(sentence: Sentence, first: number, last: number): boolean {
+  // "Said he felt sad, and that his dad is horrible": the family member comes later in the account.
+  const clause = clauseStart(sentence, first);
+  const familyInClause = sentence.slice(clause, first).some(({ norm }) => FAMILY.has(norm));
   for (let verb = first - 1; verb >= Math.max(0, first - 2 * REACH); verb -= 1) {
     const word = normAt(sentence, verb);
+    if (TALKING.has(word) && !WRITERS.has(normAt(sentence, verb - 1))) {
+      if (sentence.slice(verb + 1, last + 3).some(({ norm }) => FAMILY.has(norm))) return true;
+    }
     if (!SAYING.has(word) && !TELLING.has(word)) continue;
     let at = verb + 1;
     if (TELLING.has(word)) {
@@ -248,7 +295,17 @@ function isFamilyAccount(sentence: Sentence, first: number, last: number): boole
     }
     if (normAt(sentence, at) === 'that') at += 1;
     if (DETERMINERS.has(normAt(sentence, at))) at += 1;
-    if (at < first && FAMILY.has(normAt(sentence, at))) return carriesOn(sentence, first, last);
+    // "Her mum's boyfriend", "her older brother".
+    const named = sentence.slice(at, Math.min(at + 2, first)).some(({ norm }) => FAMILY.has(norm));
+    if (named || familyInClause) return carriesOn(sentence, first, last);
+    // "She told me she was scared and he was violent": a pupil's account, though not of family.
+    if (
+      tellerIsPupil(sentence, verb) &&
+      hasNewSubject(sentence, verb, first) &&
+      startsAfresh(sentence, first)
+    ) {
+      return carriesOn(sentence, first, last);
+    }
   }
   return false;
 }

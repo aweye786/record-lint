@@ -176,7 +176,9 @@ function isObservable(sentence: Sentence, last: number): boolean {
   // "Wanted to know why" is a question that was asked, and so is a drink or the toilet.
   if (word === 'wanted' || word === 'wants') {
     return (
-      (next === 'to' && sentence[last + 2]?.norm === 'know') ||
+      (next === 'to' && /^(?:know|die|kill|harm|cut|end)$/.test(sentence[last + 2]?.norm ?? '')) ||
+      // Never ask anyone to soften a record of self-harm.
+      (next === 'to' && /sel(?:f|ves)$/.test(sentence[last + 3]?.norm ?? '')) ||
       hasWithin(sentence, last, /^(?:toilet|loo|drink|water|plaster|tissue)$/)
     );
   }

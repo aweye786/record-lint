@@ -159,7 +159,7 @@ header p {
   }
 
   textarea {
-    min-height: calc(12 * var(--row));
+    min-height: calc(10 * var(--row));
   }
 
   .about .wrap {
@@ -173,6 +173,21 @@ header p {
 #note,
 .quiet {
   color: var(--muted);
+}
+
+/* Shown only if the page is still not ready after two seconds, so that nothing jumps on a normal load. */
+#starting {
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  animation: still-starting 0s 2s forwards;
+}
+
+@keyframes still-starting {
+  to {
+    max-height: none;
+    margin-top: 0.5rem;
+  }
 }
 
 /* The same ruled paper for what was typed and for the marked copy. */

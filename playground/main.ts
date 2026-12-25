@@ -41,13 +41,19 @@ const clear = element('clear', HTMLButtonElement);
 const confirm = element('confirm', HTMLDialogElement);
 const yes = element('yes', HTMLButtonElement);
 
+/** The notes that suggest changing words, and signs that the words may be somebody's account. */
+const WORDING: ReadonlySet<string> = new Set(['judgement-word', 'mind-reading', 'absolute-language']);
+const TELLING =
+  /\b(?:said|says|saying|told|tells|disclosed|explained|stated|reported|described|wrote|whispered|talked|account|words)\b|:\s/i;
+
 const NOTE_START = 'Your notes appear here. Paste a write-up, or try the example.';
-const NOTE_EMPTY = 'There is nothing to check yet. Paste or type your write-up first, or try the example.';
+const NOTE_EMPTY = 'Paste or type your write-up first, or try the example.';
 const NOTE_FOUND = 'You decide what to change. If a child told you something, keep it the way they said it.';
 const NOTE_CLEAN = 'It has nothing to suggest. That does not mean the record is accurate, fair or complete.';
 
 /** The text the notes on screen belong to. */
 let checked = '';
+let shown: readonly Diagnostic[] = [];
 let timer: number | undefined;
 /** What to do if the person agrees to lose what they typed. */
 let agreed: (() => void) | undefined;
@@ -75,11 +81,23 @@ function markedCopy(text: string, diagnostics: readonly Diagnostic[]): Node[] {
   });
 }
 
+function distance({ range }: Diagnostic, offset: number): number {
+  return Math.abs(range.offset - offset);
+}
+
 /** Selects the words in the box, ready to be typed over. */
 function select(index: number, { range }: Diagnostic): void {
-  // Offsets are stale if the text changed during the delay.
+  // Offsets are stale if the text changed during the delay, so find the same note again.
   if (record.value !== checked) {
+    const before = shown[index];
     update();
+    const again = shown
+      .map((diagnostic, at) => ({ diagnostic, at }))
+      .filter(
+        ({ diagnostic: { ruleId, excerpt } }) => ruleId === before?.ruleId && excerpt === before.excerpt,
+      )
+      .sort((a, b) => distance(a.diagnostic, range.offset) - distance(b.diagnostic, range.offset))[0];
+    if (again !== undefined) select(again.at, again.diagnostic);
     return;
   }
   record.focus({ preventScroll: true });
@@ -109,6 +127,11 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   const instead = make('p', '', 'instead');
   instead.append(make('strong', 'Try this: '), suggestion);
   item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
+
+  // The checks leave most reported speech alone, but not all of it.
+  if (WORDING.has(ruleId) && TELLING.test(checked.slice(0, range.offset))) {
+    item.append(make('p', 'If a child told you this, leave it as they said it.'));
+  }
 
   if (range.length > 0) {
     const button = make('button', `Go to “${excerpt.replaceAll(/\s+/g, ' ')}”`);
@@ -141,6 +164,7 @@ function update(): void {
     (a, b) => Number(a.range.length === 0) - Number(b.range.length === 0),
   );
 
+  shown = diagnostics;
   const line = blank ? 'Ready when you are' : summaryLine(diagnostics.length);
   setText(summary, line);
   // A live region: writing to it only on a change keeps screen readers quiet while typing.
@@ -158,6 +182,7 @@ function update(): void {
 function showNotes(): void {
   update();
   if (checked.trim() === '') {
+    setText(summary, 'Nothing to check yet');
     setText(note, NOTE_EMPTY);
     setText(announce, NOTE_EMPTY);
   }
@@ -206,6 +231,10 @@ yes.addEventListener('click', () => {
 element('no', HTMLButtonElement).addEventListener('click', () => {
   confirm.close();
 });
+// Holding Enter on a button would open and answer the question over and over.
+document.addEventListener('keydown', (event) => {
+  if (event.repeat && event.key === 'Enter' && document.activeElement !== record) event.preventDefault();
+});
 // Tapping a marked word goes to its note. Keyboard users meet the notes next, in the same order.
 copy.addEventListener('click', ({ target }) => {
   if (!(target instanceof HTMLElement)) return;
@@ -223,4 +252,5 @@ for (const { id, defaultSetting } of RULES) {
 element('version', HTMLSpanElement).textContent = VERSION;
 
 update();
+element('starting', HTMLParagraphElement).hidden = true;
 for (const button of [check, example, clear]) button.disabled = false;
