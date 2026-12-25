@@ -317,7 +317,7 @@ export const mindReading: Rule = {
         findings.push({
           ...span,
           message: `"${found}" states what was in someone's mind as fact.`,
-          suggestion: 'Describe what you saw or heard, write "appeared ...", or remove it.',
+          suggestion: 'Say what you saw or heard that made you think this.',
         });
       }
     }

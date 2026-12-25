@@ -111,10 +111,16 @@ describe('the words on the page', () => {
     .replaceAll(/<!--[\s\S]*?-->|<[^>]+>/g, ' ')
     .replaceAll(/\s+/g, ' ');
 
-  it('opens by saying what it does and that nothing leaves the device', () => {
+  it('opens by saying what it does and that it sends and saves nothing', () => {
     expect(visible).toContain(
-      'Paste your write-up. See which words sound like opinion instead of fact. Nothing leaves your device.',
+      'Paste your write-up. See which words sound like opinion instead of fact. This page does not send or save what you type.',
     );
+  });
+
+  it('puts telling the safeguarding lead before the box', () => {
+    const lead = html.indexOf('Tell your safeguarding lead now.');
+    expect(lead).toBeGreaterThan(0);
+    expect(lead).toBeLessThan(html.indexOf('<textarea'));
   });
 
   it('says it is not a safeguarding tool and has not been checked by an expert', () => {

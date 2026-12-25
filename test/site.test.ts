@@ -53,6 +53,8 @@ describe('the built playground', () => {
       "connect-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
+      "require-trusted-types-for 'script'",
+      "trusted-types 'none'",
     ]);
   });
 
@@ -62,6 +64,14 @@ describe('the built playground', () => {
     expect(loaded).toEqual(['data:,', './style.css', './playground/main.js']);
     expect(html).not.toMatch(/<style|<script(?![^>]*\bsrc=)|\sstyle=|\son[a-z]+=/);
     expect(read('site/style.css')).not.toMatch(/url\(|@import/);
+  });
+
+  it('asks the browser not to keep, check or complete the write-up', () => {
+    const box = /<textarea[^>]*>/.exec(html)?.[0];
+    // Without autocomplete="off" the text was found in the browser's session files on disk.
+    for (const attribute of ['autocomplete="off"', 'spellcheck="false"', 'writingsuggestions="false"']) {
+      expect(box).toContain(attribute);
+    }
   });
 
   it.each(scripts('site/playground/'))('%s cannot send, store or inject text', (path) => {

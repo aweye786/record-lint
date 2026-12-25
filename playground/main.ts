@@ -6,6 +6,8 @@ import { EXAMPLE, KINDS, segments, summaryLine } from './model.js';
 
 /** How long typing must pause before the record is checked. */
 const DELAY_MS = 300;
+/** How soon after the question a tap on its answer is taken for an accident. */
+const DOUBLE_TAP_MS = 600;
 
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
@@ -41,15 +43,15 @@ const yes = element('yes', HTMLButtonElement);
 
 const NOTE_START = 'Your notes appear here. Paste a write-up, or try the example.';
 const NOTE_EMPTY = 'There is nothing to check yet. Paste or type your write-up first, or try the example.';
-const NOTE_FOUND = 'These are suggestions. You decide what to change.';
-const NOTE_CLEAN =
-  'None of the words it knows are in your write-up. That does not mean the record is accurate, fair or complete.';
+const NOTE_FOUND = 'You decide what to change. If a child told you something, keep it the way they said it.';
+const NOTE_CLEAN = 'It has nothing to suggest. That does not mean the record is accurate, fair or complete.';
 
 /** The text the notes on screen belong to. */
 let checked = '';
 let timer: number | undefined;
 /** What to do if the person agrees to lose what they typed. */
 let agreed: (() => void) | undefined;
+let askedAt = 0;
 
 /** The record again, with each finding highlighted and numbered. */
 function markedCopy(text: string, diagnostics: readonly Diagnostic[]): Node[] {
@@ -105,7 +107,7 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   const { severity, ruleId, message, suggestion, excerpt, range } = diagnostic;
   const item = make('li', '', severity);
   const instead = make('p', '', 'instead');
-  instead.append(make('strong', 'Instead: '), suggestion);
+  instead.append(make('strong', 'Try this: '), suggestion);
   item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
 
   if (range.length > 0) {
@@ -117,6 +119,13 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
     item.append(button);
   }
   return item;
+}
+
+/** One node at a time: passing tens of thousands as arguments overflows the stack. */
+function fill(parent: HTMLElement, nodes: readonly Node[]): void {
+  const fragment = document.createDocumentFragment();
+  for (const node of nodes) fragment.append(node);
+  parent.replaceChildren(fragment);
 }
 
 function setText(node: HTMLElement, text: string): void {
@@ -141,8 +150,8 @@ function update(): void {
   looksFor.hidden = !blank;
   results.hidden = blank;
   clear.hidden = checked === '';
-  copy.replaceChildren(...markedCopy(checked, diagnostics));
-  list.replaceChildren(...diagnostics.map(findingItem));
+  fill(copy, markedCopy(checked, diagnostics));
+  fill(list, diagnostics.map(findingItem));
 }
 
 /** Checks now, puts a phone's keyboard away and brings the notes to the top. */
@@ -165,6 +174,7 @@ function replacing(question: string, answer: string, action: () => void): void {
   agreed = action;
   element('question', HTMLParagraphElement).textContent = question;
   yes.textContent = answer;
+  askedAt = performance.now();
   confirm.showModal();
 }
 
@@ -187,6 +197,8 @@ clear.addEventListener('click', () => {
   });
 });
 yes.addEventListener('click', () => {
+  // The second half of a double tap is not an answer.
+  if (performance.now() - askedAt < DOUBLE_TAP_MS) return;
   // Closing puts the focus back on the button that asked, so close before moving it.
   confirm.close();
   agreed?.();

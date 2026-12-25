@@ -378,7 +378,8 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
       ...['deliberatly', 'delibrately', 'deliberatley', 'deliberetly', 'intentionaly'],
     ],
     kind: 'motive',
-    suggestion: 'Describe the action. Leave intent out unless the pupil stated it, then quote them.',
+    suggestion:
+      'Describe the action. If you think it was meant, say what you saw or heard that made you think so.',
     followsObject: true,
   },
   {

@@ -216,6 +216,51 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
   return false;
 }
 
+const FAMILY = setOf(
+  'dad daddy mum mummy mom nan nanny grandad grandma stepdad stepmum brother sister uncle aunt auntie cousin ' +
+    'parents carer foster',
+);
+const BECOMING = setOf('gets get got');
+const ADVERBS = setOf('so very really always often sometimes also just quite');
+/** "And stormed out" is something the writer saw, not more of the account. */
+const VERB_ENDING = /(?:ed|out|off|up|it|ing)$/u;
+
+/** Whether the words between a joining "and" or comma and the match carry the account on. */
+function carriesOn(sentence: Sentence, first: number, last: number): boolean {
+  let start = first;
+  while (start > 0 && isJoined(sentence, start) && !CLAUSE_ENDS.has(normAt(sentence, start - 1))) start -= 1;
+  const between = sentence.slice(start, first).map(({ norm }) => norm);
+  if (between.some((word) => COPULAS.has(word) || BECOMING.has(word))) return true;
+  return between.every((word) => ADVERBS.has(word)) && !VERB_ENDING.test(normAt(sentence, last));
+}
+
+/**
+ * "Told me that his uncle was violent and horrible to him": what a child says about their family is
+ * the last thing to reword, so the account runs on past "and" and commas.
+ */
+function isFamilyAccount(sentence: Sentence, first: number, last: number): boolean {
+  for (let verb = first - 1; verb >= Math.max(0, first - 2 * REACH); verb -= 1) {
+    const word = normAt(sentence, verb);
+    if (!SAYING.has(word) && !TELLING.has(word)) continue;
+    let at = verb + 1;
+    if (TELLING.has(word)) {
+      at += LISTENERS.has(normAt(sentence, at)) ? 1 : subjectLength(sentence, at);
+    }
+    if (normAt(sentence, at) === 'that') at += 1;
+    if (DETERMINERS.has(normAt(sentence, at))) at += 1;
+    if (at < first && FAMILY.has(normAt(sentence, at))) return carriesOn(sentence, first, last);
+  }
+  return false;
+}
+
+const LABELS = ['in my opinion', 'in my professional opinion', 'in my view'];
+
+/** An opinion the writer has labelled as one is allowed. */
+function isLabelledOpinion(sentence: Sentence, first: number): boolean {
+  const earlier = sentence.slice(Math.max(0, first - REACH), first).map(({ norm }) => norm);
+  return LABELS.some((label) => ` ${earlier.join(' ')} `.includes(` ${label} `));
+}
+
 const CALLING = setOf('called calls calling');
 const NAMES = setOf('name names word words');
 
@@ -259,6 +304,8 @@ export const judgementWord: Rule = {
           isTopic(sentence, first, last) ||
           isNegated(sentence, first, value.followsObject) ||
           isReported(sentence, first, value.followsObject) ||
+          isFamilyAccount(sentence, first, last) ||
+          isLabelledOpinion(sentence, first) ||
           isNameCalled(sentence, first, last)
         ) {
           continue;

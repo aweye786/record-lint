@@ -35,7 +35,7 @@ examples/record.txt:1:13: error judgement-word: "defiant" describes character, n
 examples/record.txt:1:45: warning mind-reading: "He wanted" states what was in someone's mind as fact.
   1 | ...l A was defiant when asked to sit down. He wanted to get a reaction and then sto...
     |                                            ^^^^^^^^^
-  help: Describe what you saw or heard, write "appeared ...", or remove it.
+  help: Say what you saw or heard that made you think this.
 
 examples/record.txt:1:82: error judgement-word: "stormed out" colours the action instead of describing it.
   1 | ...n. He wanted to get a reaction and then stormed out.
