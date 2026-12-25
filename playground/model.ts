@@ -107,6 +107,11 @@ export const KINDS: Readonly<Record<RuleId, { readonly name: string; readonly ab
   },
 };
 
+/** The library writes for a terminal, with straight marks. The rest of the page has curly ones. */
+export function curly(text: string): string {
+  return text.replaceAll(/"([^"]*)"/g, '“$1”').replaceAll(/(?<=\w)'(?=\w)/g, '’');
+}
+
 export function summaryLine(findings: number): string {
   if (findings === 0) return 'Nothing stood out';
   return findings === 1 ? '1 thing to look at' : `${String(findings)} things to look at`;

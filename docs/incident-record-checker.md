@@ -43,7 +43,7 @@ itself.
 
 ## Phone quality
 
-- Designed at 390 px wide. Nothing scrolls sideways at 320 px, or with text at 150%.
+- Designed at 390 px wide. Nothing scrolls sideways at 320 px, or with text at 200%.
 - Every button is at least 44 px high, with a pressed state and a visible focus ring.
 - Typing in the box does not make an iPhone zoom in. The notch and the home bar cover nothing.
 - "Check my write-up" puts the keyboard away and moves to the results.

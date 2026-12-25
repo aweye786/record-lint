@@ -2,7 +2,7 @@
 import { lint, type Diagnostic } from '../src/index.js';
 import { RULES } from '../src/rules/index.js';
 import { VERSION } from '../src/version.js';
-import { EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from './model.js';
+import { curly, EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from './model.js';
 
 /** How long typing must pause before the record is checked. */
 const DELAY_MS = 300;
@@ -126,8 +126,11 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   const { severity, ruleId, message, suggestion, excerpt, range } = diagnostic;
   const item = make('li', '', severity);
   const instead = make('p', '', 'instead');
-  instead.append(make('strong', 'Try this: '), suggestion);
-  item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
+  instead.append(make('strong', 'Try this: '), curly(suggestion));
+  // Many notes share a name, so for those who move by headings each one starts with its number.
+  const heading = make('h3', '');
+  heading.append(make('span', `Note ${String(index + 1)}: `, 'unseen'), KINDS[ruleId].name);
+  item.append(heading, make('p', curly(message)), instead);
 
   // The checks leave most reported speech alone, but not all of it.
   if (WORDING.has(ruleId) && mayBeAccount(checked, range.offset)) {

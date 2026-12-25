@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from '../playground/model.js';
+import { curly, EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from '../playground/model.js';
 import { lint } from '../src/lint.js';
 
 const range = (offset: number, length: number) => ({ offset, length });
@@ -104,6 +104,15 @@ describe('summaryLine', () => {
   });
 });
 
+describe('curly', () => {
+  it.each([
+    [`"defiant" is someone's view, not "a fact".`, '“defiant” is someone’s view, not “a fact”.'],
+    [`A 6" ruler and the boys' bags`, `A 6" ruler and the boys' bags`],
+  ])('%s', (plain, expected) => {
+    expect(curly(plain)).toBe(expected);
+  });
+});
+
 describe('mayBeAccount', () => {
   /** Asks about the word marked with a bar. */
   const ask = (text: string): boolean => mayBeAccount(text.replace('|', ''), text.indexOf('|'));
@@ -155,6 +164,12 @@ describe('the words on the page', () => {
     const lead = html.indexOf('Tell your safeguarding lead now.');
     expect(lead).toBeGreaterThan(0);
     expect(lead).toBeLessThan(html.indexOf('<textarea'));
+  });
+
+  it('names the safeguarding line as a section, so that lists of landmarks include it', () => {
+    expect(html).toMatch(
+      /<section class="first" aria-labelledby="worried">\s*<p class="wrap">\s*<strong id="worried">/,
+    );
   });
 
   it('says it is not a safeguarding tool and has not been checked by an expert', () => {
