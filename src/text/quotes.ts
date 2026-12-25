@@ -192,7 +192,17 @@ function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
   );
 }
 
-function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched: number[]): void {
+/**
+ * Returns whether a single quotation was left open. `continued` says that the
+ * paragraph before did so, which makes a trailing apostrophe a likely closer.
+ */
+function scanParagraph(
+  text: string,
+  paragraph: Span,
+  continued: boolean,
+  quoted: Span[],
+  unmatched: number[],
+): boolean {
   const marks = marksIn(text, paragraph);
   // Precomputed so that many unmatched openers cannot cause a quadratic search.
   const lastCloser = {
@@ -209,7 +219,7 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
     if (mark.direction === 'apostrophe') continue;
 
     if (mark.direction === 'close') {
-      if (isBenignApostrophe(text, mark)) continue;
+      if (!continued && isBenignApostrophe(text, mark)) continue;
       // The opening mark is missing, so anything earlier may be speech.
       unmatched.push(mark.offset);
       quoted.push({ start: paragraph.start, end: mark.offset + 1 });
@@ -240,9 +250,10 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;
       quoted.push({ start, end: paragraph.end });
-      return;
+      return mark.family === 'single';
     }
   }
+  return false;
 }
 
 function merge(spans: Span[]): Span[] {
@@ -262,8 +273,9 @@ function merge(spans: Span[]): Span[] {
 export function scanQuotes(text: string): QuoteScan {
   const quoted: Span[] = [];
   const unmatched: number[] = [];
+  let continued = false;
   for (const paragraph of paragraphs(text)) {
-    scanParagraph(text, paragraph, quoted, unmatched);
+    continued = scanParagraph(text, paragraph, continued, quoted, unmatched);
   }
   return { quoted: merge(quoted), unmatched };
 }

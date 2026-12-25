@@ -55,6 +55,12 @@ const SPEECH_ONLY: readonly [string, string][] = [
   ['curly marks the wrong way round', 'Pupil A said ”you are rude“ to me.'],
   ['wrong-way single marks', 'Pupil A said ’you are rude‘ to me.'],
   ['two paragraphs of speech', 'Pupil A said "you are\n\nrude" to me.'],
+  ['two paragraphs, single, ending in s', "Pupil A shouted 'go away.\n\nYou are all rude kids' and left."],
+  [
+    'two paragraphs, curly single, ending in in',
+    'Pupil A shouted ‘go away.\n\nYou are rude again’ and left.',
+  ],
+  ['two paragraphs, single, ending in a digit', "Pupil A shouted 'go away.\n\nYou rude year 9' and left."],
   ['speech with no opening mark', 'you are rude" said Pupil A.'],
   ['speech with no closing mark', 'Pupil A said "you are rude'],
   ['opening glued to a word', "Pupil A said'you are rude' to me."],
@@ -109,6 +115,15 @@ describe('unmatched marks', () => {
   ])('%s', (_, text, expected) => {
     expect(masked(text)).toBe(expected);
     expect(scanQuotes(text).unmatched).toHaveLength(1);
+  });
+
+  it('reports both halves of speech that runs over a paragraph break', () => {
+    expect(scanQuotes("He shouted 'go.\n\nRude kids' and left.").unmatched).toHaveLength(2);
+  });
+
+  it('reads a possessive as before once the next paragraph has passed', () => {
+    const text = "He said 'go\n\nFine.\n\nPupil A was rude by the boys' bags.";
+    expect(flagged(text, 'judgement-word')).toEqual(['rude']);
   });
 
   it('reports the mark itself', () => {

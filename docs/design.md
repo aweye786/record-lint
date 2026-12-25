@@ -70,7 +70,9 @@ other family inside a quotation are masked with the rest of it.
 and raise `unmatched-quote` so that the skipped text is not silent.
 
 **Paragraphs** bound every search. A missing mark can hide one paragraph at most. Speech that runs across
-two paragraphs is still covered, because each half has an unmatched mark facing the other.
+two paragraphs is still covered, because each half has an unmatched mark facing the other. For single
+marks this needs one more step: after a paragraph that leaves a single quotation open, a mark that would
+otherwise pass for an apostrophe (`kids'`, `9'`) is read as the closing mark in the next paragraph.
 
 **Cost.** Marks are collected once for each paragraph. A search that cannot succeed is skipped using the
 position of the last possible closing mark, and tests with tens of thousands of unmatched marks guard
