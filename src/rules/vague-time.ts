@@ -21,7 +21,7 @@ const CONCRETE_TIMES: readonly RegExp[] = [
 ];
 
 const VAGUE_TIME =
-  /\b(?:at (?:some|one) (?:point|stage)|some ?time ago|the other day|earlier(?: on| today)?|later(?: on| today)?|recently|sometime|yesterday|today|(?:this|in the) (?:morning|afternoon)|during the (?:day|morning|afternoon))\b/iu;
+  /\b(?:at\s+(?:some|one)\s+(?:point|stage)|some\s*time\s+ago|the\s+other\s+day|earlier(?:\s+on|\s+today)?|later(?:\s+on|\s+today)?|recently|sometime|yesterday|today|(?:this|in\s+the)\s+(?:morning|afternoon)|during\s+the\s+(?:day|morning|afternoon))\b/iu;
 
 const SUGGESTION = 'Add the clock time, or the lesson or part of the day, such as "10:15" or "period 3".';
 
@@ -30,7 +30,10 @@ export const vagueTime: Rule = {
   defaultSetting: 'warning',
   summary: 'No clock time or school period in the record',
   check({ visible, sentences, scan }): Finding[] {
-    if (sentences.length === 0 || CONCRETE_TIMES.some((pattern) => pattern.test(visible))) return [];
+    // The patterns are written with single spaces, and records wrap lines.
+    // Single spaces are left alone: there are far too many to be worth replacing.
+    const spaced = visible.replaceAll(/\s{2,}|[^\S ]/gu, ' ');
+    if (sentences.length === 0 || CONCRETE_TIMES.some((pattern) => pattern.test(spaced))) return [];
     // With a stray quotation mark, the time may be in the part we could not read.
     if (scan.unmatched.length > 0) return [];
 

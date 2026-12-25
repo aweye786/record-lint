@@ -183,6 +183,22 @@ describe('vague-time', () => {
     },
   );
 
+  it.each([
+    'in period\n3',
+    'after\r\nschool',
+    'during  lunch',
+    'in period\u00a03',
+    'at half\npast nine',
+    'at 9\npm',
+    'at the\rend of the day',
+  ])('reads a time written with other white space: %j', (time) => {
+    expect(flagged(`Pupil A left ${time}.`, 'vague-time')).toEqual([]);
+  });
+
+  it('points at a vague phrase that wraps onto the next line', () => {
+    expect(flagged('Pupil A left at some\r\npoint.', 'vague-time')).toEqual(['at some\r\npoint']);
+  });
+
   it('ignores a vague phrase when a time is given', () => {
     expect(flagged('At 10:15 Pupil A left. Earlier he had sat down.', 'vague-time')).toEqual([]);
   });
