@@ -243,6 +243,8 @@ describe('absolute-language', () => {
     ['he never listens', 'never'],
     ['he has never listened', 'never'],
     ["he's never listened", 'never'],
+    ['they never need help', 'never'],
+    ['they never proceed', 'never'],
     ['every time he is asked, he leaves', 'every time'],
     ['each time Pupil A is asked, the chair moves', 'each time'],
   ])('flags: %s', (text, excerpt) => {
@@ -259,6 +261,7 @@ describe('absolute-language', () => {
     "he doesn't always leave",
     'he cannot always manage',
     'he never sat down',
+    'he never agreed',
     'he never came back',
     'he said he never gets a turn',
     'every time the bell rang, staff waited',

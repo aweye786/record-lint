@@ -33,10 +33,14 @@ const PERFECT = new Set("has have had he's she's they've they'd".split(' '));
 /** Just before the term, these make it a denial: "is not always", "isn't always". */
 const NEGATION = /^(?:not|cannot)$|n't$/;
 
+/** Present tense despite the ending: "they never need" generalises. */
+const PRESENT_ENDING_ED = /(?:need|feed|seed|heed|weed|bleed|breed|speed|ceed)$/;
+
 /** "He never sat down" reports one event; "he has never sat down" generalises. */
 function isSingleEvent(sentence: Sentence, { first, last }: Match<Term>): boolean {
   const verb = sentence[last + 1]?.norm ?? '';
-  const past = IRREGULAR_PAST.has(verb) || /\p{L}{2}ed$/u.test(verb);
+  const regularPast = /\p{L}{2}ed$/u.test(verb) && !PRESENT_ENDING_ED.test(verb);
+  const past = IRREGULAR_PAST.has(verb) || regularPast;
   return past && !PERFECT.has(sentence[first - 1]?.norm ?? '');
 }
 
