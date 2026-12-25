@@ -1,0 +1,264 @@
+import { describe, expect, it } from 'vitest';
+
+import { lint } from '../src/lint.js';
+import { JUDGEMENT_WORDS } from '../src/rules/judgement-words.js';
+import { EMOTIONS } from '../src/rules/mind-reading.js';
+import { AT, flagged } from './helpers.js';
+
+describe('judgement-word', () => {
+  const forms = JUDGEMENT_WORDS.flatMap((entry) => entry.forms);
+
+  it.each(forms)('flags "%s"', (form) => {
+    expect(flagged(`${AT}Pupil A ${form}.`, 'judgement-word')).toEqual([form]);
+  });
+
+  it('lists each form once', () => {
+    expect(new Set(forms).size).toBe(forms.length);
+  });
+
+  it('ignores case', () => {
+    expect(flagged(`${AT}DEFIANT. Rude.`, 'judgement-word')).toEqual(['DEFIANT', 'Rude']);
+  });
+
+  it.each(['prudent', 'rudder', 'deliberation', 'storm', 'offkick', 'crude'])(
+    'matches whole words only: %s',
+    (word) => {
+      expect(flagged(`${AT}${word}.`, 'judgement-word')).toEqual([]);
+    },
+  );
+
+  it.each([
+    'attention-seeking',
+    'attention seeking',
+    'attention\u2010seeking',
+    'attention\nseeking',
+    'attention\r\nseeking',
+  ])('treats hyphen, space and line wrap alike: %j', (form) => {
+    expect(flagged(`${AT}This was ${form}.`, 'judgement-word')).toEqual([form]);
+  });
+
+  it.each(['for no, reason', 'for no. Reason', 'for no\n\nreason', 'for no — reason'])(
+    'does not join a phrase across %j',
+    (text) => {
+      expect(flagged(`${AT}${text}`, 'judgement-word')).toEqual([]);
+    },
+  );
+
+  it('reports the longest entry once', () => {
+    expect(flagged(`${AT}He was passive-aggressive.`, 'judgement-word')).toEqual(['passive-aggressive']);
+    expect(flagged(`${AT}He stormed out.`, 'judgement-word')).toEqual(['stormed out']);
+  });
+
+  it.each([
+    'was not rude',
+    "wasn't being at all rude",
+    'was never aggressive',
+    'left without being rude',
+    'did not act aggressively',
+    'did not do it deliberately, no: not on purpose',
+    'was non-aggressive',
+  ])('skips a negated match: %s', (text) => {
+    const result = flagged(`${AT}He ${text}.`, 'judgement-word');
+    expect(result.filter((excerpt) => excerpt !== 'deliberately')).toEqual([]);
+  });
+
+  it.each(['was not only rude', 'did not sit down and was rude', 'was not there, rude'])(
+    'does not treat as negated: %s',
+    (text) => {
+      expect(flagged(`${AT}He ${text}.`, 'judgement-word')).toEqual(['rude']);
+    },
+  );
+
+  it('skips literal uses before an object', () => {
+    expect(flagged(`${AT}He kicked off his shoes.`, 'judgement-word')).toEqual([]);
+    expect(flagged(`${AT}He kicked off, his face red.`, 'judgement-word')).toEqual(['kicked off']);
+  });
+
+  it.each(['had a tantrum in the hall', 'lost the plot and left', 'was playing up the whole lesson'])(
+    'is not fooled by a following preposition or article: %s',
+    (text) => {
+      expect(flagged(`${AT}He ${text}.`, 'judgement-word')).toHaveLength(1);
+    },
+  );
+
+  it('matches extra words, which win over built-in entries of the same length', () => {
+    const [diagnostic] = lint(`${AT}He was a Right-Pain.`, {
+      extraWords: [{ phrase: 'right pain', suggestion: 'Say what happened.' }],
+    });
+    expect(diagnostic).toMatchObject({
+      ruleId: 'judgement-word',
+      excerpt: 'Right-Pain',
+      suggestion: 'Say what happened.',
+      message: '"Right Pain" is on your list of words to avoid.',
+    });
+  });
+});
+
+describe('mind-reading', () => {
+  it.each(EMOTIONS)('flags "was %s"', (emotion) => {
+    expect(flagged(`${AT}he was ${emotion}.`, 'mind-reading')).toEqual([`he was ${emotion}`]);
+  });
+
+  it.each([
+    ['he wanted to go', 'he wanted'],
+    ['she was trying to wind him up', 'she was trying to wind'],
+    ['they were trying to annoy Pupil B', 'they were trying to annoy'],
+    ['Pupil A was angry', 'Pupil A was angry'],
+    ['the boy was upset', 'the boy was upset'],
+    ['JS got really annoyed', 'JS got really annoyed'],
+    ["he's angry", "he's angry"],
+    ['he sat down and was upset', 'was upset'],
+    ['Pupil A got up but clearly wanted to stay', 'wanted'],
+    ["she didn't care", "she didn't care"],
+    ['he was looking for a reaction', 'he was looking for a reaction'],
+    ['when asked, he was angry', 'he was angry'],
+  ])('flags: %s', (text, excerpt) => {
+    expect(flagged(`${AT}${text}.`, 'mind-reading')).toEqual([excerpt]);
+  });
+
+  it.each([
+    'he appeared angry',
+    'he seemed to want a break',
+    'I think he was angry',
+    'she said she was upset',
+    'Pupil A told me that he was scared',
+    'I asked whether he wanted water',
+    'I was angry',
+    'I sat with him and was upset',
+    'Pupil A spoke to staff and staff were worried',
+    'the TA was worried',
+    'he tried to open the door',
+    'he was not angry',
+    'the room was hot and he left',
+    'SEN was annoyed',
+  ])('accepts: %s', (text) => {
+    expect(flagged(`${AT}${text}.`, 'mind-reading')).toEqual([]);
+  });
+
+  it('does not carry a subject into the next sentence', () => {
+    expect(flagged(`${AT}He left. And was upset.`, 'mind-reading')).toEqual([]);
+  });
+});
+
+describe('vague-time', () => {
+  it.each([
+    '10:15',
+    '9.15',
+    '9am',
+    '9 a.m.',
+    '2.30pm',
+    'at 1430',
+    '1430 hrs',
+    "2 o'clock",
+    'noon',
+    'half past nine',
+    'quarter to 3',
+    'period 3',
+    'P4',
+    'lesson two',
+    'the last lesson',
+    'breaktime',
+    'lunch time',
+    'registration',
+    'morning break',
+    'during assembly',
+    'in form time',
+    'after school',
+    'the end of the school day',
+  ])('accepts "%s"', (time) => {
+    expect(flagged(`Pupil A left, ${time}.`, 'vague-time')).toEqual([]);
+  });
+
+  it.each(['12.05.2026', '£2.50', '3.45%', 'Room 12', 'he did not break it', 'at school', 'I am here'])(
+    'does not count "%s" as a time',
+    (text) => {
+      expect(flagged(`Pupil A: ${text}`, 'vague-time')).toEqual(['']);
+    },
+  );
+
+  it.each(['Earlier', 'At some point', 'This morning', 'the other day', 'recently'])(
+    'points at the vague phrase "%s"',
+    (phrase) => {
+      expect(flagged(`${phrase} Pupil A left.`, 'vague-time')).toEqual([phrase]);
+    },
+  );
+
+  it('ignores a vague phrase when a time is given', () => {
+    expect(flagged('At 10:15 Pupil A left. Earlier he had sat down.', 'vague-time')).toEqual([]);
+  });
+
+  it('reports a record with no time at its start, with no length', () => {
+    expect(lint('Pupil A left.')).toEqual([
+      expect.objectContaining({ ruleId: 'vague-time', range: { offset: 0, length: 0, line: 1, column: 1 } }),
+    ]);
+  });
+
+  it.each(['', '  \n\n ', '...', '""'])('says nothing about %j', (text) => {
+    expect(lint(text)).toEqual([]);
+  });
+
+  it('is silent when a stray mark may have hidden the time', () => {
+    expect(flagged('Pupil A left. He said "at 10:15', 'vague-time')).toEqual([]);
+  });
+});
+
+describe('absolute-language', () => {
+  it.each([
+    ['he is always late', 'always'],
+    ['Pupil A constantly shouts', 'constantly'],
+    ['she shouts all the time', 'all the time'],
+    ['their behaviour is always poor', 'always'],
+    ['he never listens', 'never'],
+    ['he has never listened', 'never'],
+    ["he's never listened", 'never'],
+    ['every time he is asked, he leaves', 'every time'],
+    ['each time Pupil A is asked, the chair moves', 'each time'],
+  ])('flags: %s', (text, excerpt) => {
+    expect(flagged(`${AT}${text}.`, 'absolute-language')).toEqual([excerpt]);
+  });
+
+  it.each([
+    'always knock before entering',
+    'I always greet him',
+    'staff always remind him',
+    'he is not always late',
+    'he never sat down',
+    'he never came back',
+    'he said he never gets a turn',
+    'every time the bell rang, staff waited',
+    'the fire door is always locked',
+  ])('accepts: %s', (text) => {
+    expect(flagged(`${AT}${text}.`, 'absolute-language')).toEqual([]);
+  });
+});
+
+describe('possible-name', () => {
+  it('is off unless switched on', () => {
+    expect(lint(`${AT}Jordan Smith left.`)).toEqual([]);
+  });
+
+  it.each([
+    ['Jordan Smith left', 'Jordan Smith'],
+    ["Pupil A pushed Aisha O'Neill", "Aisha O'Neill"],
+    ['Mary Jane Watson left', 'Mary Jane Watson'],
+    ["Jordan Smith's bag", "Jordan Smith's"],
+    ['Zoë Müller left', 'Zoë Müller'],
+  ])('flags: %s', (text, excerpt) => {
+    expect(flagged(`${AT}${text}.`, 'possible-name')).toEqual([excerpt]);
+  });
+
+  it.each([
+    'Pupil A left',
+    'JS and AB left',
+    'Mr Jones Smith left',
+    'Jordan, Smith left',
+    'On Monday Maths ran',
+  ])('accepts: %s', (text) => {
+    expect(flagged(`${AT}${text}.`, 'possible-name')).toEqual([]);
+  });
+
+  it('keeps the words out of the message', () => {
+    const [diagnostic] = lint(`${AT}Jordan Smith left.`, { rules: { 'possible-name': 'warning' } });
+    expect(`${diagnostic?.message ?? ''} ${diagnostic?.suggestion ?? ''}`).not.toMatch(/Jordan|Smith/);
+  });
+});

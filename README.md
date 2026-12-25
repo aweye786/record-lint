@@ -1,0 +1,145 @@
+# record-lint
+
+A linter for school incident records, the behaviour log entries written by teachers and teaching
+assistants. It turns a few pieces of writing guidance, such as "describe actions, not character", into
+deterministic, tested checks: the same text always gives the same result, nothing leaves your machine, and
+words inside quotation marks are treated as what someone said and are not checked. The
+[cases where quote detection fails](docs/design.md#known-quoting-failures) are listed.
+
+## Example
+
+The record, which is invented:
+
+```text
+Pupil A was defiant when asked to sit down. He wanted to get a reaction and then stormed out.
+Pupil B said, "You're so aggressive," and Pupil A left the room.
+```
+
+The report:
+
+```text
+$ node dist/cli/bin.js examples/record.txt
+examples/record.txt:1:1: warning vague-time: No clock time or school period found.
+  help: Add the clock time, or the lesson or part of the day, such as "10:15" or "period 3".
+
+examples/record.txt:1:13: error judgement-word: "defiant" describes character, not an action.
+  1 | Pupil A was defiant when asked to sit down. He wante...
+    |             ^^^^^^^
+  help: Say what was asked and what the pupil did or said instead.
+
+examples/record.txt:1:45: warning mind-reading: "He wanted" states what was in someone's mind as fact.
+  1 | ...l A was defiant when asked to sit down. He wanted to get a reaction and then sto...
+    |                                            ^^^^^^^^^
+  help: Describe what you saw or heard, write "appeared ...", or remove it.
+
+examples/record.txt:1:82: error judgement-word: "stormed out" colours the action instead of describing it.
+  1 | ...n. He wanted to get a reaction and then stormed out.
+    |                                            ^^^^^^^^^^^
+  help: Write "left the room" and add anything observable, such as the door closing loudly.
+
+2 errors, 2 warnings
+```
+
+"Aggressive" on the second line is not reported, because a pupil said it.
+
+## Install
+
+Needs Node 22.13 or later to build. Install from a clone:
+
+```sh
+git clone <this repository>
+cd <its directory>
+npm install
+npm run build
+```
+
+## Use
+
+```sh
+node dist/cli/bin.js record.txt                      # one or more files
+node dist/cli/bin.js < record.txt                    # or standard input
+node dist/cli/bin.js --format json record.txt
+node dist/cli/bin.js --disable vague-time record.txt
+node dist/cli/bin.js --rule possible-name --rule mind-reading=error record.txt
+```
+
+`npm link` puts it on your path as `record-lint`. Exit status is 0 when there are no errors (warnings are
+allowed), 1 when there are errors, and 2 for bad usage or an unreadable file.
+
+### As a library
+
+```js
+import { lint } from './dist/index.js';
+
+const diagnostics = lint('At 10:15 Pupil A was defiant.', {
+  rules: { 'mind-reading': 'off', 'judgement-word': 'warning' },
+  extraWords: [{ phrase: 'silly', suggestion: 'Say what was done.' }],
+});
+// [{ ruleId: 'judgement-word', severity: 'warning', message, suggestion,
+//    range: { offset: 21, length: 7, line: 1, column: 22 }, excerpt: 'defiant' }]
+```
+
+`lint` is pure: no input or output, and no state between calls. `offset` and `length` are UTF-16 code
+units. `line` and `column` are 1-based, with columns counted in code points.
+
+## Rules
+
+| Rule                                                   | Default | Flags                                                                                    |
+| ------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
+| [`judgement-word`](docs/rules/judgement-word.md)       | error   | Words that describe character or guess at motive: "defiant", "on purpose", "kicked off". |
+| [`mind-reading`](docs/rules/mind-reading.md)           | warning | A pupil's thoughts or feelings stated as fact: "he wanted to", "she was angry".          |
+| [`vague-time`](docs/rules/vague-time.md)               | warning | No clock time or school period anywhere in the record.                                   |
+| [`absolute-language`](docs/rules/absolute-language.md) | warning | "Always", "never", "every time" about a pupil.                                           |
+| [`possible-name`](docs/rules/possible-name.md)         | off     | Two capitalised words that may be a full name.                                           |
+| [`unmatched-quote`](docs/rules/unmatched-quote.md)     | warning | A quotation mark with no partner, which leaves text unchecked.                           |
+
+## Limits and non-goals
+
+- It checks wording only. A clean result does not mean a record is accurate, fair or complete.
+- Prefer double quotation marks for speech. A single mark can also be an apostrophe, so it is more often
+  misread.
+- **It is not a safeguarding tool.** It does not detect risk, harm or disclosures. If something worries
+  you, follow your school's safeguarding procedure.
+- Your school's own recording policy comes first. Where it asks for something different, follow it.
+- Do not paste real pupil names into any tool, including this one. Use initials or "Pupil A".
+- It works on English, written in the UK style.
+- It has no parser and no understanding. It misses things and sometimes flags what is fine. The known
+  cases are listed in [docs/design.md](docs/design.md#known-false-positives).
+
+## Privacy
+
+- No network access and no telemetry.
+- It writes nothing to disk. There is no cache, log or history.
+- Its report, on your terminal or wherever you redirect it, quotes parts of the input. Treat that output
+  with the same care as the record itself. CI logs are usually not an appropriate place for it.
+
+A test checks that the source imports only the few Node modules it needs and calls no function that sends
+or writes files. Your terminal, shell or
+editor may keep their own history, which this tool cannot control.
+
+## Speed
+
+On a cloud virtual machine (2 logical CPUs, Intel Xeon at 2.30 GHz, Node 22.24.0, Linux), `lint` took about
+80 microseconds for a record of 1,000 characters, roughly 13 million characters per second. This is the
+median of 15 passes over 2,000 invented records after warm-up, with default rules, and excludes process
+start-up. Run `npm run bench` to measure your own.
+
+## Development
+
+Needs Node 22.13 or later.
+
+```sh
+npm ci
+npm run lint          # ESLint with type information
+npm run format:check  # Prettier
+npm run typecheck
+npm run build
+npm test              # builds first, then runs Vitest
+npm run bench
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/design.md](docs/design.md).
+
+## Licence
+
+[MIT](LICENSE).

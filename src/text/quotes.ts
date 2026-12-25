@@ -1,0 +1,238 @@
+/**
+ * Finds the parts of a text that are reported speech.
+ *
+ * The two ways of being wrong are not equal. Treating the writer's words as
+ * speech means a missed warning. Treating a child's words as the writer's means
+ * the tool asks someone to reword what was actually said, which damages the
+ * record. So every ambiguity here is resolved towards "this is quoted".
+ */
+import { paragraphs, type Span } from './paragraphs.js';
+
+export interface QuoteScan {
+  /** Sorted, non-overlapping spans, delimiters included. No rule may look inside. */
+  readonly quoted: readonly Span[];
+  /** Offsets of quotation marks that have no partner. */
+  readonly unmatched: readonly number[];
+}
+
+type Family = 'single' | 'double';
+type Direction = 'open' | 'close' | 'either' | 'apostrophe';
+
+interface Mark {
+  readonly offset: number;
+  readonly family: Family;
+  readonly direction: Direction;
+  /** A leading apostrophe, as in 'cause, that might not be a quote at all. */
+  readonly elision: boolean;
+  /** A closing mark that could equally be an apostrophe: the pupils' bags, nothin'. */
+  readonly ambiguous: boolean;
+}
+
+const MARK = /["“”„«»＂'‘’‚‛＇]/g;
+const SINGLE_GLYPHS = new Set(["'", '‘', '’', '‚', '‛', '＇']);
+const OPENING_GLYPHS = new Set(['“', '„', '«', '‘', '‚', '‛']);
+const CLOSING_GLYPHS = new Set(['”', '»', '’']);
+
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
+const WHITESPACE = /\s/u;
+const SENTENCE_PUNCTUATION = /[.,!?…]/u;
+const OPENING_PUNCTUATION = /[([{\-–—:]/u;
+
+/** Words that are commonly written with a leading apostrophe. */
+const ELISION =
+  /^(?:(?:em|cause|cos|coz|til|till|bout|round|n|twas|tis|ere|ave|e|er|im)(?![\p{L}\p{N}])|\d\ds?(?!\p{N}))/iu;
+/** Word endings after which a trailing apostrophe is often not a closing quote. */
+const TRAILING_APOSTROPHE_WORD = /(?:s|in|(?<![\p{L}\p{N}])(?:o|an|th|y))$/iu;
+
+function characterBefore(text: string, offset: number): string {
+  if (offset === 0) return '';
+  const low = text.charCodeAt(offset - 1);
+  const isPair = low >= 0xdc00 && low <= 0xdfff && (text.codePointAt(offset - 2) ?? 0) > 0xffff;
+  return text.slice(offset - (isPair ? 2 : 1), offset);
+}
+
+function characterAfter(text: string, offset: number): string {
+  const code = text.codePointAt(offset + 1);
+  return code === undefined ? '' : String.fromCodePoint(code);
+}
+
+function glyphDirection(glyph: string): Direction {
+  if (OPENING_GLYPHS.has(glyph)) return 'open';
+  if (CLOSING_GLYPHS.has(glyph)) return 'close';
+  return 'either';
+}
+
+/**
+ * Decides which way a mark faces. The neighbouring characters are trusted first,
+ * because software often inserts the wrong curly glyph; the glyph breaks ties.
+ */
+function directionOf(glyph: string, before: string, after: string): Direction {
+  const wordBefore = WORD_CHARACTER.test(before);
+  const wordAfter = WORD_CHARACTER.test(after);
+  const spaceBefore = before === '' || WHITESPACE.test(before);
+  const spaceAfter = after === '' || WHITESPACE.test(after);
+
+  if (wordBefore && wordAfter) {
+    if (SINGLE_GLYPHS.has(glyph)) {
+      return OPENING_GLYPHS.has(glyph) ? 'open' : 'apostrophe';
+    }
+    return glyphDirection(glyph);
+  }
+  if (wordAfter) {
+    const closingAfterPunctuation = SENTENCE_PUNCTUATION.test(before) && CLOSING_GLYPHS.has(glyph);
+    return closingAfterPunctuation ? 'close' : 'open';
+  }
+  if (wordBefore) return 'close';
+  if (spaceBefore && !spaceAfter) return 'open';
+  if (spaceAfter && !spaceBefore) return 'close';
+  if (SENTENCE_PUNCTUATION.test(before)) return 'close';
+  if (OPENING_PUNCTUATION.test(before)) return 'open';
+  return glyphDirection(glyph);
+}
+
+function marksIn(text: string, paragraph: Span): Mark[] {
+  const marks: Mark[] = [];
+  // Search only the paragraph, or a text of many paragraphs would cost quadratic time.
+  for (const match of text.slice(paragraph.start, paragraph.end).matchAll(MARK)) {
+    const offset = paragraph.start + match.index;
+    const glyph = match[0];
+    const family: Family = SINGLE_GLYPHS.has(glyph) ? 'single' : 'double';
+    const before = characterBefore(text, offset);
+    const direction = directionOf(glyph, before, characterAfter(text, offset));
+    const single = family === 'single';
+
+    marks.push({
+      offset,
+      family,
+      direction,
+      elision: single && direction === 'open' && ELISION.test(text.slice(offset + 1, offset + 8)),
+      ambiguous:
+        single &&
+        direction === 'close' &&
+        TRAILING_APOSTROPHE_WORD.test(text.slice(Math.max(0, offset - 4), offset)),
+    });
+  }
+  return marks;
+}
+
+/**
+ * Index of the mark closing `marks[from]`, or -1.
+ *
+ * Nested quotes of the same family are counted, and nesting that never balances
+ * is -1, so a forgotten outer mark is reported and not guessed at.
+ *
+ * At the outer level an ambiguous closer is skipped in the hope of a clearer
+ * one. It is used if a new quote starts first, or if nothing clearer turns up.
+ * Where there is a choice, a closer that would cut a quote of the other family
+ * in half is passed over.
+ */
+function findCloser(marks: readonly Mark[], from: number, family: Family): number {
+  let depth = 1;
+  let crossing = 0;
+  let pending = -1;
+  let pendingCrossed = -1;
+
+  for (let index = from + 1; index < marks.length; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.direction === 'apostrophe') continue;
+
+    if (mark.family !== family) {
+      if (mark.direction === 'open') crossing += 1;
+      else if (crossing > 0) crossing -= 1;
+    } else if (mark.direction === 'open') {
+      if (mark.elision) continue;
+      if (pending !== -1) return pending;
+      depth += 1;
+    } else if (mark.ambiguous && depth === 1) {
+      if (crossing === 0) pending = index;
+      else pendingCrossed = index;
+    } else {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return pending === -1 ? pendingCrossed : pending;
+}
+
+/** For a leading elision: a clear closer before any other quote could start, or -1. */
+function findElisionCloser(marks: readonly Mark[], from: number): number {
+  for (let index = from + 1; index < marks.length; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.family !== 'single' || mark.direction === 'apostrophe' || mark.elision) continue;
+    if (mark.direction === 'open') return -1;
+    if (!mark.ambiguous) return index;
+  }
+  return -1;
+}
+
+/** A mark facing left with nothing to close: is it simply an apostrophe? */
+function isBenignApostrophe(text: string, mark: Mark): boolean {
+  return mark.family === 'single' && (mark.ambiguous || /\p{N}/u.test(characterBefore(text, mark.offset)));
+}
+
+function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
+  return marks.findLastIndex(
+    (mark) => mark.family === family && (mark.direction === 'close' || mark.direction === 'either'),
+  );
+}
+
+function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched: number[]): void {
+  const marks = marksIn(text, paragraph);
+  // Precomputed so that many unmatched openers cannot cause a quadratic search.
+  const lastCloser = {
+    single: lastPossibleCloser(marks, 'single'),
+    double: lastPossibleCloser(marks, 'double'),
+  };
+
+  for (let index = 0; index < marks.length; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.direction === 'apostrophe') continue;
+
+    if (mark.direction === 'close') {
+      if (isBenignApostrophe(text, mark)) continue;
+      // The opening mark is missing, so anything earlier may be speech.
+      unmatched.push(mark.offset);
+      quoted.push({ start: paragraph.start, end: mark.offset + 1 });
+      continue;
+    }
+
+    const searchable = index < lastCloser[mark.family];
+    let closer = -1;
+    if (searchable) {
+      closer = mark.elision ? findElisionCloser(marks, index) : findCloser(marks, index, mark.family);
+    }
+
+    if (closer !== -1) {
+      quoted.push({ start: mark.offset, end: (marks[closer] as Mark).offset + 1 });
+      index = closer;
+    } else if (!mark.elision) {
+      unmatched.push(mark.offset);
+      const start = mark.direction === 'either' ? paragraph.start : mark.offset;
+      quoted.push({ start, end: paragraph.end });
+      return;
+    }
+  }
+}
+
+function merge(spans: Span[]): Span[] {
+  spans.sort((a, b) => a.start - b.start);
+  const merged: Span[] = [];
+  for (const span of spans) {
+    const previous = merged.at(-1);
+    if (previous !== undefined && span.start <= previous.end) {
+      merged[merged.length - 1] = { start: previous.start, end: Math.max(previous.end, span.end) };
+    } else {
+      merged.push(span);
+    }
+  }
+  return merged;
+}
+
+export function scanQuotes(text: string): QuoteScan {
+  const quoted: Span[] = [];
+  const unmatched: number[] = [];
+  for (const paragraph of paragraphs(text)) {
+    scanParagraph(text, paragraph, quoted, unmatched);
+  }
+  return { quoted: merge(quoted), unmatched };
+}

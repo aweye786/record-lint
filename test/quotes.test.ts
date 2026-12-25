@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+
+import { lint } from '../src/lint.js';
+import { scanQuotes } from '../src/text/quotes.js';
+import { AT, flagged } from './helpers.js';
+
+/** The source with each quoted character shown as "#". */
+function masked(text: string): string {
+  const units = text.split('');
+  for (const { start, end } of scanQuotes(text).quoted) units.fill('#', start, end);
+  return units.join('');
+}
+
+/** Records whose only judgement words are inside speech. */
+const SPEECH_ONLY: readonly [string, string][] = [
+  ['straight double', 'Pupil A said "you are rude" to me.'],
+  ['curly double', 'Pupil A said “you are rude” to me.'],
+  ['straight single', "Pupil A said 'you are rude' to me."],
+  ['curly single', 'Pupil A said ‘you are rude’ to me.'],
+  ['guillemets', 'Pupil A said «you are rude» to me.'],
+  ['low opening mark', 'Pupil A said „you are rude“ to me.'],
+  ['full-width marks', 'Pupil A said ＂you are rude＂ to me.'],
+  ['mixed curly and straight', 'Pupil A said “you are rude" to me.'],
+  ['two apostrophes as one mark', "Pupil A said ''you are rude'' to me."],
+  ['no space before', 'Pupil A said"you are rude" to me.'],
+  ['no space after', 'Pupil A said "you are rude"and left.'],
+  ['spaces inside', 'Pupil A said " you are rude " to me.'],
+  ['mark at the start', '"You are rude," said Pupil A.'],
+  ['after a colon', "Pupil A said:'you are rude'."],
+  ['in brackets', "Pupil A spoke ('you are rude') and left."],
+  ['contraction inside single', "Pupil A said 'you're rude' to me."],
+  ['contraction inside curly single', 'Pupil A said ‘you’re rude’ to me.'],
+  ['possessive inside single', "Pupil A said 'I hate the teachers' rules, you're rude' to me."],
+  ['possessive inside curly single', 'Pupil A said ‘I hate the teachers’ rules, you’re rude’ to me.'],
+  ['possessive of a name', "Pupil A said 'that is James' chair, you rude boy' to me."],
+  ['dropped g', "Pupil A said 'stop bein' so rude' to me."],
+  ['shortened of', "Pupil A said 'a cup o' tea, how rude' to me."],
+  ['leading elision', "Pupil A said 'cause you're rude' to me."],
+  ['elision in the middle', "Pupil A said 'give 'em back, rude boy' to me."],
+  ['curly elision', 'Pupil A said ‘give ’em back, rude boy’ to me.'],
+  ['closing after a full stop', "Pupil A said 'You are rude.' and left."],
+  ['full stop outside', "Pupil A said 'you are rude'."],
+  ['double inside single', 'Pupil A said \'she called me "rude" again\' to me.'],
+  ['single inside double', 'Pupil A said "she called me \'rude\' again" to me.'],
+  ['double inside double', 'Pupil A said "she called me "rude" again" to me.'],
+  ['curly inside curly', 'Pupil A said “she called me “rude” again” to me.'],
+  ['single inside single', "Pupil A said 'she called me 'rude' again' to me."],
+  ['three levels', 'Pupil A said "he said \'she said "rude"\' then" to me.'],
+  ['wrapped over two lines', 'Pupil A said "you are\nrude" to me.'],
+  ['wrapped with CRLF', 'Pupil A said "you are\r\nrude" to me.'],
+  ['curly marks the wrong way round', 'Pupil A said ”you are rude“ to me.'],
+  ['wrong-way single marks', 'Pupil A said ’you are rude‘ to me.'],
+  ['two paragraphs of speech', 'Pupil A said "you are\n\nrude" to me.'],
+  ['speech with no opening mark', 'you are rude" said Pupil A.'],
+  ['speech with no closing mark', 'Pupil A said "you are rude'],
+  ['opening glued to a word', "Pupil A said'you are rude' to me."],
+  ['closing glued to a word', "Pupil A said 'you are rude'and left."],
+  ['inch mark inside speech', 'Pupil A said "the 5" ruler is rude" to me.'],
+  ['non-ASCII around the marks', 'Pupil A said \u{1F44D}"tu es rude, café"\u{1F44D} to me.'],
+];
+
+describe('speech is never checked', () => {
+  it.each(SPEECH_ONLY)('%s', (_, text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+    expect(masked(text)).not.toContain('rude');
+  });
+});
+
+describe("the writer's words around speech are checked", () => {
+  it.each([
+    ['after double quotes', 'Pupil A said "go away" and was rude.'],
+    ['after single quotes', "Pupil A said 'go away' and was rude."],
+    ['before quotes', 'Pupil A was rude and said "go away".'],
+    ['between quotes', 'Pupil A said "no", was rude, then said "no".'],
+    ['between single quotes', "Pupil A said 'no', was rude, then said 'no'."],
+    ['after a possessive', "Pupil A took the boys' bags and was rude."],
+    ['after a contraction', "Pupil A didn't sit and was rude."],
+    ['after a leading elision', "Pupil A said give 'em here and was rude."],
+    ['after an elision, before speech', "Pupil A took 'em, was rude and said 'no'."],
+    ['after quoted speech with inner quotes', 'Pupil A said "he said "no" to me" and was rude.'],
+    ['in the next paragraph', 'Pupil A said "go away\n\nPupil A was rude.'],
+  ])('%s', (_, text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('does not let a phrase join up across a quotation', () => {
+    expect(flagged(`${AT}Pupil A refused "please" to listen.`, 'judgement-word')).toEqual([]);
+    expect(flagged(`${AT}He kicked "it" off.`, 'judgement-word')).toEqual([]);
+  });
+});
+
+describe('unmatched marks', () => {
+  it.each([
+    ['opening double protects forwards', 'Before. He said "rude and more', 'Before. He said ##############'],
+    ['closing double protects backwards', 'you are rude" he said', '############# he said'],
+    ['a mark facing neither way protects the paragraph', 'a " b', '#####'],
+    ['opening single protects forwards', "He said 'rude and more", 'He said ##############'],
+    ['missing outer mark around a nested pair', 'She said "no "x" rude.', 'She said #############'],
+    ['missing outer single mark', "She said 'no 'x' rude.", 'She said #############'],
+    ['stops at the paragraph', 'He said "rude\n\nrude', 'He said #####\n\nrude'],
+  ])('%s', (_, text, expected) => {
+    expect(masked(text)).toBe(expected);
+    expect(scanQuotes(text).unmatched).toHaveLength(1);
+  });
+
+  it('reports the mark itself', () => {
+    const [diagnostic] = lint(`${AT}he said "go`);
+    expect(diagnostic).toMatchObject({ ruleId: 'unmatched-quote', excerpt: '"', range: { column: 18 } });
+  });
+
+  it.each(["the boys' bags", "nothin' doing", "a cup o' tea", "James' coat", "5' tall", "'em", "the '90s"])(
+    'treats %s as an apostrophe',
+    (text) => {
+      expect(scanQuotes(text)).toEqual({ quoted: [], unmatched: [] });
+    },
+  );
+});
+
+/**
+ * Behaviour that is wrong but accepted. These pin it down, so that a change in
+ * it is noticed and docs/design.md can be kept honest.
+ */
+describe('known limits of the scanner', () => {
+  it('over-quotes: a later plural possessive extends speech ending in s', () => {
+    // "yes'" could be a possessive, so the later "boys'" wins and "rude" is missed.
+    expect(flagged(`${AT}he said 'yes' and was rude to the boys' friends.`, 'judgement-word')).toEqual([]);
+  });
+
+  it('under-quotes: an opening mark glued to a word, with a closer after s', () => {
+    expect(flagged(`${AT}he said'very rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('under-quotes: a missing opening single mark that leaves what looks like a possessive', () => {
+    expect(flagged(`${AT}he said you are rude kids' and left.`, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('under-quotes: speech over three or more paragraphs with marks only at the ends', () => {
+    expect(flagged(`${AT}he said "one\n\nrude\n\nthree"`, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('under-quotes: marks that are not recognised', () => {
+    expect(flagged(`${AT}he said \`rude\`.`, 'judgement-word')).toEqual(['rude']);
+  });
+});
