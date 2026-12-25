@@ -1,5 +1,14 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -213,6 +222,39 @@ describe('built program', () => {
     expect(JSON.parse(result.stdout)).toMatchObject({
       files: [{ diagnostics: [{ range: { offset: 10, column: 10 } }] }],
     });
+  });
+
+  // /dev/full fails every write, as a full disk does.
+  it.skipIf(!existsSync('/dev/full'))('exits 2 when the report cannot be written', () => {
+    const full = openSync('/dev/full', 'w');
+    const result = spawnSync(process.execPath, [bin], {
+      input: 'At 10:15 ok',
+      encoding: 'utf8',
+      stdio: ['pipe', full, 'pipe'],
+    });
+    closeSync(full);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toBe('record-lint: cannot write the report (ENOSPC)\n');
+  });
+
+  it('keeps its exit status when the error pipe is closed early', async () => {
+    const child = spawn(process.execPath, [bin, 'missing'], {
+      cwd: directory,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    child.stderr.destroy();
+    const status = await new Promise((resolve) => child.on('close', resolve));
+    expect(status).toBe(2);
+  });
+
+  it('keeps its exit status when the report pipe is closed early', async () => {
+    const child = spawn(process.execPath, [bin], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let err = '';
+    child.stderr.on('data', (chunk: Buffer) => (err += chunk.toString()));
+    child.stdout.destroy();
+    child.stdin.end('At 10:15 rude\n'.repeat(5000));
+    const status = await new Promise((resolve) => child.on('close', resolve));
+    expect([status, err]).toEqual([1, '']);
   });
 
   it('creates no files', () => {

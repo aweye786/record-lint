@@ -66,7 +66,7 @@ node dist/cli/bin.js --rule possible-name --rule mind-reading=error record.txt
 ```
 
 `npm link` puts it on your path as `record-lint`. Exit status is 0 when there are no errors (warnings are
-allowed), 1 when there are errors, and 2 for bad usage or an unreadable file. Input must be UTF-8 text; a
+allowed), 1 when there are errors, and 2 for bad usage, an unreadable file or a report that could not be written. Input must be UTF-8 text; a
 file in another encoding, such as UTF-16, is refused.
 
 ### As a library

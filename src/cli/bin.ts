@@ -3,12 +3,19 @@ import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { buffer } from 'node:stream/consumers';
 
-import { run } from './run.js';
+import { EXIT_USAGE, run } from './run.js';
 
-// A closed pipe, as in `record-lint notes.txt | head`, is not a failure.
-process.stdout.on('error', (error: NodeJS.ErrnoException) => {
-  if (error.code !== 'EPIPE') throw error;
-});
+// A closed pipe, as in `record-lint notes.txt | head`, is not a failure. Any other
+// failure to write must not exit 1, which would read as "errors found".
+const writeFailures: string[] = [];
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code === 'EPIPE' || writeFailures.length > 0) return;
+    writeFailures.push(String(error.code));
+    process.exitCode = EXIT_USAGE;
+    process.stderr.write(`record-lint: cannot write the report (${String(error.code)})\n`);
+  });
+}
 
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -25,7 +32,7 @@ function decode(bytes: Buffer): string {
   throw Object.assign(new Error('not text'), { code: 'not UTF-8 text' });
 }
 
-process.exitCode = await run(process.argv.slice(2), {
+const status = await run(process.argv.slice(2), {
   readFile: async (path) => decode(await readFile(path)),
   readStdin: async () => {
     if (process.stdin.isTTY) {
@@ -36,3 +43,4 @@ process.exitCode = await run(process.argv.slice(2), {
   out: (chunk) => void process.stdout.write(chunk),
   err: (chunk) => void process.stderr.write(chunk),
 });
+process.exitCode = writeFailures.length > 0 ? EXIT_USAGE : status;
