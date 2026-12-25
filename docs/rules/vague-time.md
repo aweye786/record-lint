@@ -21,6 +21,7 @@ Pupil A left the room.
 Pupil A left the room in the lunch hall.
 Earlier Pupil A left the room.
 At some point Pupil A left the room.
+In reading the note Pupil A became quiet.
 On 12.05.2026 Pupil A left the room.
 Pupil A said "it happened at 2pm".
 Pupil A scored 2.15 metres and then pushed Pupil B.
@@ -50,6 +51,8 @@ Pupil A left the room during golden time.
 In maths Pupil A left the room.
 At nine forty Pupil A left the room.
 Lunch. Pupil A left the table.
+Time of incident: 1015. Pupil A left the room.
+During reading, Pupil A left the room.
 ```
 
 ## What counts as a time
@@ -64,6 +67,7 @@ A form counts if a reader could place the incident in the school day from it, gi
 | `half ten`                                                           | Always, unless the number goes on to count something.                                            |
 | `ten to nine`                                                        | After "at", "around", "by", "it was" and similar, or at the start of a line.                     |
 | `in maths`, `during phonics`                                         | Unless a place or thing follows ("maths corridor"), or a language is meant ("swore in Spanish"). |
+| `in reading`, `during tutor`                                         | At the end of a phrase, or before a pupil or a pronoun.                                          |
 | `at ten thirty`, `about nine fifteen`                                | After "at", "around" or "about".                                                                 |
 | `breaktime`, `lunchtime`, `playtime`, `home time`, `registration`    | Always, unless a place or thing follows ("registration desk").                                   |
 | `at break`, `since lunch`, `until assembly`, `before school`         | With such a word in front. "Break" alone is usually the verb.                                    |
@@ -78,7 +82,7 @@ A form counts if a reader could place the incident in the school day from it, gi
   start of a line.
 - "At nine" on its own is read as a time only before a pupil, "I", a pronoun or the end of a phrase.
 - "9.15" is read as a time. So is any other figure of that shape with no unit after it ("he paid 1.20 for a
-  drink"), which hides the finding.
+  drink"; "Room 4.12"), which hides the finding.
 - A range after such a word can pass for a time: "he was told to wait for about five to ten".
 - "In the lunch line" is read as a time, although "in the lunch hall" and "in the lunch queue" are not.
 - "Hit it around five" is read as a time.

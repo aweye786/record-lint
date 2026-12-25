@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { lint, RULE_IDS } from '../src/lint.js';
+import { createPositionResolver } from '../src/text/position.js';
 import type { LintOptions } from '../src/types.js';
+import { AT, flagged } from './helpers.js';
 
 const rangesOf = (text: string) =>
   lint(text, { rules: { 'vague-time': 'off' } }).map((d) => [d.range.line, d.range.column, d.range.offset]);
@@ -20,6 +22,12 @@ describe('positions', () => {
     ['tab', '\trude', [[1, 2, 1]]],
   ])('%s', (_, text, expected) => {
     expect(rangesOf(text)).toEqual(expected);
+  });
+
+  it('can be asked for an earlier place after a later one', () => {
+    const positionAt = createPositionResolver('one\ntwo');
+    expect(positionAt(5)).toEqual({ line: 2, column: 2 });
+    expect(positionAt(1)).toEqual({ line: 1, column: 2 });
   });
 
   it('gives a range that covers a phrase wrapped with CRLF', () => {
@@ -54,9 +62,23 @@ describe('options', () => {
     [{ rules: { 'vague-time': 'loud' } }, 'Invalid setting for vague-time'],
     [{ extraWords: [{ phrase: ' - ', suggestion: '' }] }, 'must be words'],
     [{ extraWords: [{ phrase: 'p.e.', suggestion: '' }] }, 'must be words'],
+    [{ extraWords: ['silly'] }, 'needs a phrase and a suggestion'],
+    [{ extraWords: [{ phrase: 'silly' }] }, 'needs a phrase and a suggestion'],
   ])('rejects %j', (options, message) => {
     expect(() => lint('', options as unknown as LintOptions)).toThrow(message);
   });
+
+  it('takes an undefined setting as the default', () => {
+    const rules = { 'judgement-word': undefined } as unknown as NonNullable<LintOptions['rules']>;
+    expect(lint(`${AT}rude`, { rules }).map((d) => d.severity)).toEqual(['error']);
+  });
+
+  it.each([undefined, null, 5, Buffer.from('rude')])(
+    'says so when the record is not a string: %j',
+    (value) => {
+      expect(() => lint(value as unknown as string)).toThrow('must be a string');
+    },
+  );
 
   it('does not change what it is given', () => {
     const options: LintOptions = Object.freeze({
@@ -72,8 +94,13 @@ describe('options', () => {
 });
 
 it('orders diagnostics by position', () => {
-  const offsets = lint('He was rude, always angry, for no reason.').map((d) => d.range.offset);
-  expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+  const found = lint('He was rude, always angry, for no reason.');
+  expect(found.map((d) => d.ruleId)).toEqual([
+    'vague-time',
+    'judgement-word',
+    'absolute-language',
+    'judgement-word',
+  ]);
 });
 
 it.each(['At 10:15 children were lining up.', '14:05:22 Pupil A left.', 'At around 1415 Pupil A left.'])(
@@ -82,3 +109,26 @@ it.each(['At 10:15 children were lining up.', '14:05:22 Pupil A left.', 'At arou
     expect(lint(text)).toEqual([]);
   },
 );
+
+describe('where an account begins and ends', () => {
+  const words = (text: string) => flagged(AT + text, 'judgement-word');
+
+  it('checks the first word after a list of what was said', () => {
+    expect(words('Pupil A said:\n- dad is rude.\nRude behaviour followed.')).toEqual(['Rude']);
+  });
+
+  it.each([
+    // "He" could be either of them.
+    'She told him about his nan. He was rude to staff.',
+    'He told her he was going home. She was rude to staff.',
+    // The speaker comes last.
+    'Her uncle is cruel to her, she said to me.',
+    'Dad is violent, he whispered.',
+    // A relative turns up only in the second sentence.
+    'Pupil A told me about the weekend. His uncle came round. He was cruel.',
+    // An interview.
+    'Q: Who was there?\nA: horrible man from next door.',
+  ])('leaves alone: %s', (text) => {
+    expect(words(text)).toEqual([]);
+  });
+});

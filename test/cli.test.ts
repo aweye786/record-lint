@@ -106,8 +106,10 @@ describe('command line', () => {
     [['--disable=judgement-word', '--rule=judgement-word=warning'], 'warning judgement-word'],
     [['--rule', 'judgement-word=warning', '--disable', 'judgement-word'], '0 errors, 0 warnings'],
     [['--rule', 'judgement-word=warning', '--rule', 'judgement-word'], 'warning judgement-word'],
+    [['--rule', 'possible-name=error', '--rule', 'possible-name'], 'error possible-name'],
+    [['--disable', 'possible-name', '--rule', 'possible-name'], 'warning possible-name'],
   ])('lets the later flag for a rule win: %j', async (argv, expected) => {
-    const result = await cli(argv, {}, 'At 10:15 rude');
+    const result = await cli(argv, {}, 'At 10:15 Jordan Smith: rude');
     expect(result.out).toContain(expected);
   });
 
@@ -136,6 +138,14 @@ describe('command line', () => {
     expect(result.status).toBe(2);
     expect(result.err).toBe('record-lint: cannot read missing (ENOENT)\n');
     expect(result.out).toContain('a:1:10:');
+  });
+
+  it('does not say "0 errors" when nothing could be read', async () => {
+    const result = await cli(['missing\u001b']);
+    expect(result).toEqual({ status: 2, out: '', err: 'record-lint: cannot read missing\ufffd (ENOENT)\n' });
+    const json = await cli(['--format', 'json', 'missing']);
+    expect(json.status).toBe(2);
+    expect(JSON.parse(json.out)).toEqual({ files: [], errorCount: 0, warningCount: 0 });
   });
 
   it('never repeats an error message from inside the linter', async () => {
@@ -176,6 +186,19 @@ describe('command line', () => {
     expect(lines[2]?.indexOf('^')).toBe(lines[1]?.indexOf('rude'));
   });
 
+  it('marks a line as cut only where it was cut', async () => {
+    // 40 code points from the start of the finding to the end of the line, and then 41.
+    const whole = await cli([], {}, `At 10:15 rude ${'x'.repeat(35)}`);
+    expect(whole.out).toContain(`At 10:15 rude ${'x'.repeat(35)}\n`);
+    const cut = await cli([], {}, `At 10:15 rude ${'x'.repeat(36)}`);
+    expect(cut.out).toContain(`At 10:15 rude ${'x'.repeat(35)}...\n`);
+  });
+
+  it('leaves a byte order mark out of the line it shows', async () => {
+    const result = await cli([], {}, '\ufeffAt 10:15 rude');
+    expect(result.out).toContain('  1 | At 10:15 rude\n    |          ^^^^\n');
+  });
+
   it('formats many findings on one very long line in reasonable time', async () => {
     const started = performance.now();
     await cli([], {}, 'rude '.repeat(40_000));
@@ -190,6 +213,7 @@ describe('command line', () => {
 
   it('prints help and the version', async () => {
     expect(await cli(['--help'])).toEqual({ status: 0, out: HELP, err: '' });
+    expect(await cli(['-h'])).toEqual({ status: 0, out: HELP, err: '' });
     expect(await cli(['--version'])).toEqual({ status: 0, out: `${VERSION}\n`, err: '' });
   });
 

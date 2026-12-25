@@ -24,7 +24,6 @@ to spare, probably on a phone. They have never heard of a linter.
 - A clean result says "Nothing stood out", never that the record is good.
 - It says that nobody with safeguarding experience has checked the advice yet. Take that sentence out only
   when somebody has.
-
 - Above the box: if you are worried about a child, tell your safeguarding lead now.
 - It never asks for a child's account to be reworded, or for a feeling or an opinion to be deleted. It asks what
   the writer saw or heard. This follows Keeping children safe in education 2026 (paragraph 558 and Annex B), read by

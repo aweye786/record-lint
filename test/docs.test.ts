@@ -1,5 +1,5 @@
 /** Turns claims made in the documentation into checks. */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -49,6 +49,12 @@ describe('docs/design.md', () => {
       .filter((line) => line.startsWith('| `'))
       .map((line) => line.split('|').map((cell) => cell.trim().replaceAll('`', '')));
 
+  // With a heading renamed, the checks below would have no cases and would pass.
+  it.each(['Known false positives', 'Known false negatives'])('has a table under "%s"', (heading) => {
+    expect(design).toContain(`\n## ${heading}\n`);
+    expect(rows(heading).length).toBeGreaterThan(3);
+  });
+
   it.each(rows('Known false positives'))('%s"%s" is reported by %s', (_start, text, rule) => {
     expect(lint(text).map((d) => d.ruleId)).toContain(rule);
   });
@@ -58,12 +64,45 @@ describe('docs/design.md', () => {
   });
 });
 
+/** Turns a heading into the anchor GitHub gives it. */
+const anchor = (heading: string): string =>
+  heading
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N} _-]/gu, '')
+    .replaceAll(' ', '-');
+
+describe('links', () => {
+  const pages = [
+    'README.md',
+    'CONTRIBUTING.md',
+    ...readdirSync(new URL('docs/', root), { recursive: true, encoding: 'utf8' })
+      .filter((path) => path.endsWith('.md'))
+      .map((path) => `docs/${path.replaceAll('\\', '/')}`),
+  ];
+  const links = pages.flatMap((page) =>
+    [...read(page).matchAll(/\]\(([^)\s]+)\)/g)]
+      .map((match) => match[1] ?? '')
+      .filter((target) => !target.startsWith('https://'))
+      .map((target) => [page, target] as const),
+  );
+
+  it.each(links)('%s links to something that exists: %s', (page, target) => {
+    const url = new URL(target, new URL(page, root));
+    const { hash } = url;
+    url.hash = '';
+    expect(existsSync(url)).toBe(true);
+    if (hash === '') return;
+    const headings = [...readFileSync(url, 'utf8').matchAll(/^#+ (.+)$/gm)].map((match) => match[1] ?? '');
+    expect(headings.map(anchor)).toContain(hash.slice(1));
+  });
+});
+
 describe('README', () => {
   const readme = read('README.md');
 
   it('shows the output the program really gives for the example record', async () => {
     const example = read('examples/record.txt');
-    expect(block(readme, 'Example')).toBe(example.trimEnd());
+    expect(block(readme, 'Example on the command line')).toBe(example.trimEnd());
 
     let out = '';
     await run(['examples/record.txt'], {
