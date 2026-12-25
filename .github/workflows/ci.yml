@@ -1,15 +1,23 @@
 name: CI
 
 on:
+  # Pushes to other branches are checked by their pull request, not twice.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push to a pull request replaces the older run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -23,9 +31,12 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # These give the same answer on every version, so once is enough.
       - run: npm run lint
+        if: matrix.node == 24
       - run: npm run format:check
+        if: matrix.node == 24
       - run: npm run typecheck
-      - run: npm run build
-      - run: npm run build:site
+        if: matrix.node == 24
+      # Builds the library and the site first.
       - run: npm test
