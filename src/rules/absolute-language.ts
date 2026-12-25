@@ -30,6 +30,9 @@ const IRREGULAR_PAST = new Set(
 );
 const PERFECT = new Set("has have had he's she's they've they'd".split(' '));
 
+/** Just before the term, these make it a denial: "is not always", "isn't always". */
+const NEGATION = /^(?:not|cannot)$|n't$/;
+
 /** "He never sat down" reports one event; "he has never sat down" generalises. */
 function isSingleEvent(sentence: Sentence, { first, last }: Match<Term>): boolean {
   const verb = sentence[last + 1]?.norm ?? '';
@@ -70,7 +73,7 @@ function contextOf(sentence: Sentence): Context {
 function applies(sentence: Sentence, match: Match<Term>, { aboutPupil, reportedFrom }: Context): boolean {
   const { first, last, value } = match;
   if (first > reportedFrom) return false;
-  if (sentence[first - 1]?.norm === 'not') return false;
+  if (NEGATION.test(sentence[first - 1]?.norm ?? '')) return false;
   if (value === 'never' && isSingleEvent(sentence, match)) return false;
   if (aboutPupil[first] === true) return true;
   // "Every time he is asked": the pupil comes after.
