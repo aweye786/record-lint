@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { EXAMPLE, KINDS, segments, summaryLine } from '../playground/model.js';
+import { EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from '../playground/model.js';
 import { lint } from '../src/lint.js';
 
 const range = (offset: number, length: number) => ({ offset, length });
@@ -104,6 +104,40 @@ describe('summaryLine', () => {
   });
 });
 
+describe('mayBeAccount', () => {
+  /** Asks about the word marked with a bar. */
+  const ask = (text: string): boolean => mayBeAccount(text.replace('|', ''), text.indexOf('|'));
+
+  it.each([
+    'Time: 10:15. Pupil A was |defiant.',
+    'Date: 1 May\r\n\r\nTime: 13:15\r\nPupil A was |rude.',
+    'I told Pupil A to sit down. He was |rude.',
+    'Pupil A was told to line up and was |defiant.',
+    'When told to move, Pupil A was |defiant.',
+    'Pupil A said no and was |rude.',
+    'Pupil B said, “You’re so aggressive,” and Pupil A |stormed out.',
+    'I reported this to the office. Pupil A was |rude.',
+    'Pupil B told me he was tired. We went in. We did maths. Pupil A was |rude.',
+  ])('is false for what the writer saw: %s', (text) => {
+    expect(ask(text)).toBe(false);
+  });
+
+  it.each([
+    'Pupil A explained to me what happened. The man was |violent.',
+    'Pupil A told me about it. He was scared. The man was |vile.',
+    'Pupil A said: he was |vile to me.',
+    'Pupil A said:\r\n\r\nhe was |vile to me.',
+    'Pupil A: he was |vile to me.',
+    'She confided in me. The man was |violent.',
+    'Disclosure from Pupil A. The man is |aggressive.',
+    'In her words: the man is |horrible.',
+    'I sat with Pupil A. We talked for a while. She was calm. Dad is |violent.',
+    'He is |violent to mum.',
+  ])('is true for what a child may have said: %s', (text) => {
+    expect(ask(text)).toBe(true);
+  });
+});
+
 describe('the words on the page', () => {
   const html = readFileSync(new URL('../playground/index.html', import.meta.url), 'utf8');
   const visible = html
@@ -126,6 +160,15 @@ describe('the words on the page', () => {
   it('says it is not a safeguarding tool and has not been checked by an expert', () => {
     expect(visible).toContain('It is not a safeguarding tool.');
     expect(visible).toContain('Nobody with safeguarding experience has checked its suggestions yet.');
+  });
+
+  it('says which full names it misses, and does miss them', () => {
+    expect(visible).toContain('single names, names in speech marks and names all in capitals');
+    const names = (text: string) => lint(`At 10:15 ${text}`, { rules: { 'possible-name': 'warning' } });
+    expect(names('Jordan Smith left.')).toHaveLength(1);
+    for (const text of ['Jordan left.', 'Pupil B said "Jordan Smith left."', 'JORDAN SMITH left.']) {
+      expect(names(text), text).toEqual([]);
+    }
   });
 
   it('uses no linter words', () => {
