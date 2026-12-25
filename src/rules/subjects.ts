@@ -87,7 +87,7 @@ const AFTER_OBJECT_HER = set(
   'and but to that if why when because so as at in on with from for out off up away',
 );
 
-function isObjectPronoun(sentence: Sentence, at: number): boolean {
+export function isObjectPronoun(sentence: Sentence, at: number): boolean {
   const word = (sentence[at] as Token).norm;
   if (word === 'him' || word === 'them') return true;
   const next = sentence[at + 1];
@@ -193,6 +193,7 @@ export function sentencesWithInitials({ sentences, visible }: Document): Sentenc
 const REPORTING = set(
   'said says saying told tells stated states explained explains reported claimed claims disclosed mentioned ' +
     'added admitted alleged confirmed apparently allegedly reportedly ' +
+    'described describes confided recalled recounted ' +
     'according signed wrote drew nodded indicated communicated gestured whispered',
 );
 const INSTRUCTING = set('told tells asked reminded');

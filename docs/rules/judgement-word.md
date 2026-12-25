@@ -36,6 +36,14 @@ Pupil A was being silly on the carpet.
 Pupil A was manipulating the TA.
 Pupil A lashed out at Pupil B.
 Pupil A said no in a rude way.
+Pupil A was a complete nightmare on the coach.
+Pupil A gave me a pathetic excuse.
+Pupil A was acting like a baby.
+Pupil A was being bitchy to Pupil B.
+Pupil A lied to me about the phone.
+Pupil A is spoilt.
+Pupil A was threatening towards the caretaker.
+Pupil A said his mum was coming. He was rude to staff.
 ```
 
 ## Accepted
@@ -67,6 +75,15 @@ His knee was playing up.
 Pupil A was manipulating the playdough.
 Pupil A has oppositional defiant disorder.
 Pupil A had a meltdown after the fire alarm.
+Pupil A scored 12 on the aggression subscale of the questionnaire.
+The EHCP lists verbal aggression as a need.
+Pupil A has violent seizures.
+Pupil B was bitten by an aggressive dog.
+Pupil A read a chapter about an evil king and a lazy farmer.
+Pupil A had to play an aggressive shopkeeper.
+In Pupil A's words, his dad was a vicious drunk.
+Pupil A's account was that a rude man followed her.
+Pupil A: dad is horrible to me
 ```
 
 ## Matching
@@ -82,7 +99,9 @@ Pupil A had a meltdown after the fire alarm.
 - Negation does not cross a comma, so "not loud, rude or aggressive" is still reported.
 - A match is skipped when a word near it shows a literal meaning: "kicked off his shoes", "the match kicked
   off", "a nasty graze", "borrowed a ruler and lost it".
-- A match is skipped when it names a topic or a category: "the policy on aggression", "logged as defiance".
+- A match is skipped when it names a topic or a category: "the policy on aggression", "logged as defiance",
+  or a need, score or symptom: "the EHCP lists verbal aggression as a need", "violent seizures".
+- A match is skipped when it describes an animal, a character in a story or a part in a play.
 - Common misspellings of a few entries are matched, such as "agressive" and "deliberatly".
 
 ## Speech without quotation marks
@@ -91,6 +110,14 @@ What somebody else said, claimed, denied or was asked is left alone, because rew
 they said: "Pupil B said Pupil A was rude", "denied being rude", "called Pupil B lazy". The check looks for
 a word such as "said" or "told me" followed by a new subject. It stops at a comma, "and", "but", "then" or
 "when", so in "Pupil A said he hated me and was rude to the LSA" the word "rude" is still reported.
+
+Openly labelled accounts are left alone by all three wording rules: "In Pupil A's words, ...", "Pupil A's account was
+that ...", "What Pupil A told me: ...", "Pupil A: dad is horrible to me", and the list or paragraph under a line such
+as "Pupil A said:". "Pupil A: rude to staff" is the writer's note, so it is still reported.
+
+After somebody speaks about home, family or a stranger, sentences starting "he", "she" or "Dad" are left alone too.
+They are checked again only when "he" or "she" must be the pupil, nobody else is mentioned and nothing hints at harm:
+"Pupil A said his mum was coming. He was rude to staff."
 
 "I felt he was rude" is reported: that is the writer's own opinion. "I told the office he was being rude" is
 not, although it may be.
@@ -101,12 +128,14 @@ not, although it may be.
   behaviour", "demand avoidance" and "non-verbal". "Meltdown" can also be used as a loaded word, and the
   tool cannot tell which is meant.
 - Words with common factual uses that cannot be told apart, such as "purposefully", "hyper", "picked on",
-  "a nightmare" and "snapped" on its own.
+  "is a nightmare" and "snapped" on its own.
 - "Bullying" and "inappropriate", which schools also use as the names of categories.
 
 ## Known limits
 
-- A listed word used in a story or a role is reported: "he had to play an aggressive shopkeeper".
+- A character called by name is taken for a person: "explain why Scrooge is selfish".
+- Opinion is missed when the pupil and the relative just mentioned could both be "he": "Pupil A said his dad was
+  outside. He was defiant."
 - "A rude hand gesture (middle finger)" is reported although the gesture is given.
 - "Lost it" is missed after "had a", "took" and similar, and before "on" or "in", because these are usually
   about a lost object.
