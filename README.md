@@ -1,5 +1,7 @@
 # record-lint
 
+[![CI](https://github.com/aweye786/record-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/aweye786/record-lint/actions/workflows/ci.yml)
+
 A linter for school incident records, the behaviour log entries written by teachers and teaching
 assistants. It turns a few pieces of writing guidance, such as "describe actions, not character", into
 deterministic, tested checks: the same text always gives the same result, nothing leaves your machine, and
@@ -47,7 +49,7 @@ examples/record.txt:1:82: error judgement-word: "stormed out" colours the action
 Needs Node 22.13 or later to build. Install from a clone:
 
 ```sh
-git clone <this repository>
+git clone https://github.com/aweye786/record-lint.git
 cd <its directory>
 npm install
 npm run build
