@@ -112,6 +112,7 @@ describe('somebody else telling it, however it is put', () => {
 it('leaves a record of not wanting to live alone', () => {
   for (const text of [
     'Pupil A did not want to be here any more.',
+    'Pupil A wanted to not be here any more.',
     'Pupil A wanted to take his own life.',
     'Pupil A felt like killing himself.',
   ]) {

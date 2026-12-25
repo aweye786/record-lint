@@ -515,6 +515,8 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     literalNear: CENTRE_SPOT,
     literalAfter: [
       ...['match', 'game', 'tournament', 'football', 'shoe', 'shoes', 'trainers', 'boots'],
+      // "The U13s kicked off at 3:15".
+      ...['team', 'u9s', 'u10s', 'u11s', 'u12s', 'u13s', 'u14s', 'u15s', 'u16s', 'half'],
       ...['was', 'were', 'been', 'being', 'got', 'get', 'getting'],
     ],
   },
@@ -764,7 +766,7 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     kind: 'character',
     suggestion: 'Describe what was said or done this time.',
     // "Petty cash", and the film.
-    literalBefore: ['cash', 'kid', 'caterpillar'],
+    literalBefore: ['cash', 'kid', 'caterpillar', 'dwarf', 'cat', 'hat', 'mask'],
     literalAfter: ['tripped', 'fell', 'fall', 'stumbled', 'mr'],
   },
 ];

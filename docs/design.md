@@ -150,11 +150,10 @@ followed by a combining accent is two. Some editors count columns differently.
   member is followed further, past "and" and commas, to the end of the sentence. The harm is not equal: a missed
   opinion word costs little, and rewording a disclosure could cost a lot.
 - **Accounts** (`src/rules/accounts.ts`): an openly labelled account ("In Pupil A's words", "Pupil A: dad is ...", the
-  list under "Pupil A said:") is left alone by the three wording rules. So are the sentences that carry on with "he",
-  "she", "Dad" and similar after somebody other than the writer speaks about family, home or a stranger. They are
-  checked again only when the pronoun must be the pupil, nobody else is mentioned and nothing hints at harm. The same
-  goes for whatever follows a verb of saying or feeling whose subject is not the writer, for "Dad on the phone, he
-  ...", "Per Pupil K, ..." and "Statement from ...:", until the writer takes over ("and was", "which was").
+  list under "Pupil A said:") is left alone by the three wording rules. So is what follows a verb of saying whose subject
+  is not the writer, "Dad on the phone, he ..." and "Statement from ...:". An account then runs on into the next sentences
+  until something shows that the writer is back: "I", a logging note, the teller named again, or a place or time in the
+  school day. After a hint of harm, "he" and "she" alone are never enough.
 - **Facts** (`judgement-word`, `absolute-language`): a word that belongs to a plan, a scale, a symptom, an animal, a story
   or a part in a play is left alone. So is "always" or "never" with a health, disability or faith reason, an aid, a
   supporting adult or a routine.
@@ -167,18 +166,21 @@ followed by a combining accent is two. Some editors count columns differently.
 
 ### Measured on unseen sentences
 
-An AI agent that had not seen the rules wrote 160 invented write-ups in four groups of 40 and labelled them. The rules
-were scored once, before anyone read the sentences. "First page" is the version published on 25 December 2026.
+An AI agent that had not seen the rules wrote and labelled a set of invented write-ups. The rules were scored on it
+once, before anyone else read the sentences. This has been done twice. The second set was longer and harder: 240
+write-ups, many with an account that carries on over several sentences.
 
-| Group                                            | First page | Now      |
-| ------------------------------------------------ | ---------- | -------- |
-| Plain facts with a wrong mark                    | 0 of 40    | 0 of 40  |
-| Somebody else's account with a wrong mark        | 11 of 40   | 4 of 40  |
-| Account and opinion together, with a wrong mark  | 3 of 40    | 0 of 40  |
-| Opinions found, in the two groups that have them | 47 of 85   | 52 of 85 |
+| Second set, 25 December 2026                      | Before this version | This version |
+| ------------------------------------------------- | ------------------- | ------------ |
+| Plain facts with a wrong mark                     | 2 of 60             | 2 of 60      |
+| Somebody else's account with a wrong mark         | 27 of 60            | 2 of 60      |
+| Account and opinion together, with a wrong mark   | 8 of 60             | 1 of 60      |
+| Opinions found where there was no account         | 36 of 60            | 43 of 60     |
+| The writer's opinion found right after an account | 27 of 60            | 30 of 60     |
 
-Three of those four accounts and most of the missed phrases were then fixed, so the set can no longer measure anything.
-The sentences are invented and one agent labelled them. They do not show how the rules do on real records.
+On the first set of 160, the version before had wrongly marked 4 accounts of 40. The second set showed that this was too
+kind to it. Most of the mistakes on both sets have since been fixed, so neither can measure anything any more. The
+sentences are invented and labelled by the agent that wrote them. They do not show how the rules do on real records.
 
 ## Why there is no hearsay-unmarked rule
 
@@ -225,6 +227,7 @@ Each of these is reported although it arguably should not be.
 | `Pupil A swore at Mr B. He was angry.`                  | "He" could be the adult, so nothing is flagged.                       |
 | `He was constantly late.`                               | Near a past-tense verb it is read as one incident.                    |
 | `Pupil A paid 1.20 for a drink.`                        | Read as a time, which silences vague-time.                            |
+| `Dad never turns up to meetings.`                        | A line about home in the present tense is read as a child's account.  |
 | `Pupil A was never not rude.`                           | The nearest negator decides.                                          |
 | `Nobody is that rude.`                                  | "That" is read as in "was not that rude".                             |
 | `Jayden wanted to leave.`                               | A first name is not recognised as a pupil.                            |
@@ -267,7 +270,7 @@ These are the cases found where the scanner checks text that is speech. They are
 
 ## Adding a word
 
-1. Add the form to a row in `src/rules/judgement-words.ts`, or add a row with a `kind` and a
+1. If it has near variants, add a pattern to `src/rules/judgement-patterns.ts`. Otherwise add the form to a row in `src/rules/judgement-words.ts`, or add a row with a `kind` and a
    `suggestion`. If it has a common literal meaning, add one of the
    `literal...` fields.
 2. Add an example to the "Flagged" block in `docs/rules/judgement-word.md`, and a literal use to

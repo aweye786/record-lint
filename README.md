@@ -166,7 +166,7 @@ editor may keep their own history, which this tool cannot control.
 ## Speed
 
 On a cloud virtual machine (4 logical CPUs, Intel Xeon at 2.10 GHz, Node 22.24.0, Linux), `lint` took about
-330 microseconds for a record of 1,000 characters, roughly 3 million characters per second. This is the
+460 microseconds for a record of 1,000 characters, roughly 3 million characters per second. This is the
 median of 15 passes over 2,000 invented records after warm-up, with default rules, and excludes process
 start-up. Run `npm run bench` to measure your own.
 

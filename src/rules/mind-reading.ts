@@ -239,7 +239,7 @@ function hasWithin(sentence: Sentence, from: number, pattern: RegExp): boolean {
 }
 
 const NOT_LIVING =
-  /^(?:to )?(?:(?:be )?(?:alive|dead|here)|live|exist|wake up|die|disappear|end (?:it|his|her|their)|take (?:his|her|their|his own|her own|their own) (?:own )?life)\b/;
+  /^(?:to )?(?:not )?(?:(?:be )?(?:alive|dead|here)|live|exist|wake up|die|disappear|end (?:it|his|her|their)|take (?:his|her|their|his own|her own|their own) (?:own )?life)\b/;
 const SELF_HARM = /^(?:killing|hurting|harming|cutting|ending|dying|jumping|not (?:living|being|waking))\b/;
 
 /** The next few words after a match, as plain text. */
@@ -265,10 +265,10 @@ function isObservable(sentence: Sentence, last: number): boolean {
       (next === 'to' && /^(?:know|die|kill|harm|cut|end)$/.test(sentence[last + 2]?.norm ?? '')) ||
       // Never ask anyone to soften a record of self-harm.
       (next === 'to' && /sel(?:f|ves)$/.test(sentence[last + 3]?.norm ?? '')) ||
-      hasWithin(sentence, last, /^(?:toilet|loo|drink|water|plaster|tissue)$/)
+      hasWithin(sentence, last, /^(?:word|toilet|loo|drink|water|plaster|tissue)$/)
     );
   }
-  if (word === 'to') return hasWithin(sentence, last, /^(?:toilet|loo|drink|water|die)$/);
+  if (word === 'to') return hasWithin(sentence, last, /^(?:word|toilet|loo|drink|water|die)$/);
   if (word === 'bothered') return next === 'by';
   if (word === 'like') return hasWithin(sentence, last, /^(?:sick|faint)$/);
   if (word === 'he' || word === 'she' || word === 'they') return /^(?:can|could|may)$/.test(next);

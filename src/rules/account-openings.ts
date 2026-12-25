@@ -123,9 +123,12 @@ const TELLER_UNKNOWN: Person = { kind: 'other', length: 0, name: '' };
 function tellerOf(sentence: Sentence, verb: number): Person | null {
   if (
     (PASSIVES.has(norm(sentence, verb - 1)) && !RECORDING.has(norm(sentence, verb))) ||
-    (verb === 0 && norm(sentence, 1) === 'by')
+    (verb === 0 && (norm(sentence, 1) === 'by' || norm(sentence, 3) === 'by'))
   ) {
     const next = norm(sentence, verb + 1);
+    // "Reported to me by the supervisor".
+    if (next === 'to' && norm(sentence, verb + 3) === 'by')
+      return personAt(sentence, verb + 4) ?? TELLER_UNKNOWN;
     if (next === 'by') return personAt(sentence, verb + 2) ?? TELLER_UNKNOWN;
     return next === 'that' ? TELLER_UNKNOWN : null;
   }
@@ -210,6 +213,8 @@ function hasSpeakerInside(sentence: Sentence): boolean {
   });
 }
 
+const MESSAGES = setOf('message email note letter call text voicemail');
+
 export function reportIn(sentence: Sentence, visible: string): Opening | null {
   // In 'he was rude, he said "no"' the speaker belongs to the speech that follows.
   const end = sentence.at(-1)?.end ?? 0;
@@ -221,6 +226,15 @@ export function reportIn(sentence: Sentence, visible: string): Opening | null {
   // Speech, and then "and that her uncle is violent". Or "..., he said".
   const hasSpeaker = !isBeforeSpeech && (endsWithSpeaker(sentence) || hasSpeakerInside(sentence));
   if (isRest || hasSpeaker) return { from: 0, teller: TELLER_UNKNOWN };
+  // "Message from the support worker, 14:55, that J is".
+  const message = sentence
+    .slice(0, 8)
+    .findIndex(({ norm: word }, at) => MESSAGES.has(word) && /^from$/.test(norm(sentence, at + 1)));
+  if (message !== -1) {
+    const that = sentence.slice(message, message + REACH + 4).findIndex((token) => token.norm === 'that');
+    if (that > 0 && isClauseAfter(sentence, message + that))
+      return { from: message + that + 1, teller: personAt(sentence, message + 2) ?? TELLER_UNKNOWN };
+  }
   for (const at of sentence.keys()) {
     if (!isReporting(sentence, at)) continue;
     const word = norm(sentence, at);
@@ -454,6 +468,13 @@ function speakerLabel(sentence: Sentence, colon: number): boolean {
 
 export function labelIn(sentence: Sentence, visible: string): Opening | null {
   const colon = afterColon(sentence, visible);
+  // "Reported to me by the supervisor at 1:05: the boys were".
+  if (
+    /^(?:reported|told|passed)$/.test(norm(sentence, 0)) &&
+    sentence.slice(1, 5).some(({ norm: word }) => word === 'by') &&
+    colon > 0
+  )
+    return { from: colon, teller: TELLER_UNKNOWN };
   // "Taken from the lunchtime book, 12.50:", "From talking to the group, it seems".
   const isFrom = /^from$/.test(norm(sentence, 0)) && /^(?:talking|what)$/.test(norm(sentence, 1));
   const isTaken = isTakenFrom(sentence.slice(0, 2)) && norm(sentence, 0) === 'taken';
