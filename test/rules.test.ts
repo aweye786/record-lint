@@ -409,3 +409,103 @@ describe('vague-time with spoken times', () => {
     expect(flagged(`Pupil A: ${text}.`, 'vague-time')).toEqual(['']);
   });
 });
+
+describe('judgement-word negation, read by one method', () => {
+  it.each([
+    'Pupil A yelled no in a rude way',
+    'Pupil A told me no in a rude way',
+    'Pupil A shook his head no in a rude way',
+    'Pupil A said no rudely',
+    'Pupil A had no reason to be rude',
+    'Pupil A was not only rude but loud',
+    'Pupil A had no pencil or was rude',
+    'Pupil A did not leave without being rude',
+    'Pupil A was sarcastic if not rude',
+    'None of the rude pupils left',
+    "I can't believe he was rude",
+    'I am not sure why Pupil A was rude',
+    'No it was deliberate',
+    'Apology given: no\nRude to staff',
+    'Pupil A did not bring his kit on purpose',
+    'Pupil A did not answer on purpose',
+  ])('is not fooled by: %s', (text) => {
+    expect(flagged(`At 10:15 ${text}.`, 'judgement-word')).not.toEqual([]);
+  });
+
+  it.each([
+    'No other pupil was rude or aggressive',
+    'Nobody was loud or rude',
+    'Nobody got aggressive',
+    'None of the pupils kicked off',
+    'No one pushed him on purpose',
+    'I do not think he was loud or rude',
+    "I don't think Pupil A was rude",
+    'I do not think Pupil B did it on purpose',
+    'Pupil A did not swear at staff or act in a rude way',
+    'Pupil A left without being rude',
+    'No aggressive behaviour was seen',
+    'It was NOT DELIBERATE',
+  ])('accepts: %s', (text) => {
+    expect(flagged(`At 10:15 ${text}.`, 'judgement-word')).toEqual([]);
+  });
+});
+
+describe('vague-time after the two lines of work were joined', () => {
+  it.each([
+    'Pupil A threw his lunch at Pupil B',
+    'Pupil A dropped his lunch box',
+    'Pupil A was in the dinner halls',
+    'Pupil A queued for dinner tickets',
+    'Pupil A was in the breakfast club room',
+    'Pupil A said it happened at home',
+    'Pupil A was in the home corner',
+    'Pupil A shouted at two, both older',
+    'Pupil A was seen by one',
+    'Pupil A was in the science lab',
+    'Pupil A was in the maths classroom',
+    'Pupil A swore in Spanish',
+    'Pupil A went to assembly point',
+    'Pupil A paid 1.20p for it',
+  ])('does not take a time from: %s', (text) => {
+    expect(flagged(`${text}.`, 'vague-time')).toEqual(['']);
+  });
+
+  it.each([
+    'Pupil A was eating his lunch',
+    'At home time he left',
+    'He left at two',
+    'By nine he had left',
+    '10:15:30 he left',
+    'At half-past nine he left',
+    'At quarter-to-ten he left',
+    'At nine forty he left',
+    'At ten oh five he left',
+    "In Year 6's maths he left",
+    'In D&T he left',
+    'In Spanish he left',
+  ])('takes a time from: %s', (text) => {
+    expect(flagged(`${text}.`, 'vague-time')).toEqual([]);
+  });
+});
+
+describe('possible-name on school words', () => {
+  const named = (text: string) => flagged(text, 'possible-name', { rules: { 'possible-name': 'warning' } });
+
+  it.each([
+    'Year Six left',
+    'Six Pupils left',
+    'Pupil A left',
+    'Monday Lunchtime',
+    'Miss B left',
+    'Key Stage Two left',
+    'First Aid was given',
+    'Sports Day',
+  ])('accepts: %s', (text) => {
+    expect(named(`At 10:15 ${text}.`)).toEqual([]);
+  });
+
+  it('includes the first half of a hyphenated first name', () => {
+    expect(named('At 10:15 Jean-Paul Smith left.')).toEqual(['Jean-Paul Smith']);
+    expect(named('At 10:15 Mr Jean-Paul Smith left.')).toEqual([]);
+  });
+});

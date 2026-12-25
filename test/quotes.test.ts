@@ -277,6 +277,38 @@ describe('known limits of the scanner', () => {
   });
 
   it('under-quotes: marks that are not recognised', () => {
-    expect(flagged(`${AT}he said \`rude\`.`, 'judgement-word')).toEqual(['rude']);
+    expect(flagged(`${AT}he said 「rude」.`, 'judgement-word')).toEqual(['rude']);
+  });
+});
+
+describe('marks as phones and word processors really produce them', () => {
+  it.each([
+    ['backticks', '`you are rude`'],
+    ['acute accents', '´you are rude´'],
+    ['a backtick and an apostrophe', "`you are rude'"],
+    ['single primes', '′you are rude′'],
+    ['double primes', '″you are rude″'],
+    ['double prime quotation marks', '〝you are rude〞'],
+    ['a wrong curly mark at each end', '”you are rude“'],
+    ['mixed kinds', '"you are rude\''],
+  ])('protects speech in %s', (_name, speech) => {
+    expect(flagged(`${AT}he said ${speech} and left.`, 'judgement-word')).toEqual([]);
+  });
+
+  it('protects speech when the spaces are on the wrong side of both double marks', () => {
+    const text = `${AT}he said" you are rude "and left.`;
+    expect(flagged(text, 'judgement-word')).toEqual([]);
+    expect(flagged(text, 'unmatched-quote')).toEqual(['"', '"']);
+  });
+
+  it.each(['wasn`t', 'wasn´t', 'wasn′t', 'wasn’t', 'wasn\u02bct'])('reads %s as one word', (word) => {
+    expect(flagged(`${AT}Pupil A ${word} rude.`, 'judgement-word')).toEqual([]);
+    expect(flagged(`${AT}Pupil A ${word} there. He was rude.`, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('gives the same findings with Windows line endings', () => {
+    const text = "At 10:15 he said 'you are rude\n\nand defiant' and left.\n\nHe was rude.";
+    expect(flagged(text, 'judgement-word')).toEqual(['rude']);
+    expect(flagged(text.replaceAll('\n', '\r\n'), 'judgement-word')).toEqual(['rude']);
   });
 });

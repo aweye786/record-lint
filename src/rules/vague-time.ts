@@ -3,67 +3,89 @@ import type { Finding, Rule } from './types.js';
 const HOUR_WORD = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
 const HOUR = `(?:${HOUR_WORD}|1[0-2]|0?[1-9])`;
 const MINUTES = '(?:twenty[ -]?five|twenty|ten|five|25|20|10|5)(?: ?min(?:ute)?s?)?';
+/** "At nine forty-five", "at ten oh five". */
+const SPOKEN_MINUTES = '(?:(?:oh|o) five|ten|fifteen|(?:twenty|thirty|forty|fifty)(?:[ -]five)?)';
 const ORDINAL = '(?:first|second|third|fourth|fifth|sixth|last|final|[1-8](?:st|nd|rd|th))';
 const AROUND =
   '(?:at|about|around|approx\\.?|approximately|roughly|by|until|til|till|since|before|after|just gone|it was|@)';
+/** "Shouted at two, both older" and "seen by one" count people. */
+const NOT_AIMED =
+  '(?<!\\b(?:look|shout|point|laugh|scream|yell|star|kick|aim|swear|throw|spitt)(?:ed|ing) |\\b(?:swore|threw|spat) |' +
+  '\\b(?:seen|sat|stood|hit|pushed|followed|watched|joined|surrounded|bitten) (?=by ))';
 /** After a number, these make it a count or a measurement and not a time. */
 const NOT_UNIT =
-  '(?! ?(?:%|m|cm|mm|km|kg|g|s|secs?|seconds?|mins?|minutes?|hours?|days?|weeks?|months?|years?|yrs?|metres?|' +
+  '(?! ?(?:%|p(?!\\.? ?m)|m|cm|mm|km|kg|g|s|secs?|seconds?|mins?|minutes?|hours?|days?|weeks?|months?|years?|yrs?|metres?|' +
   'meters?|miles?|litres?|grams?|points?|marks?|times|children|pupils|students|kids|boys|girls|people|of|another|others?|time)\\b)';
 /** After a part of the day, these make it a place or a thing: "the lunch hall". */
-const NOT_A_PLACE = '(?![ -](?:hall|room|queue|table|desk|area|box|money|card)\\b)';
+const NOT_A_PLACE =
+  '(?![ -](?:(?:hall|room|queue|table|desk|area|card|counter|hatch|tray|bar|corner|ticket)s?|box(?:es)?|' +
+  'park|point|money|lad(?:y|ies)|dancing)\\b)';
 const MEAL = '(?:break|lunch|dinner|play)[ -]?time';
 const SCHOOL_PART =
   '(?:(?:morning|afternoon|lunch|first|second|wet|am|pm) ?)?' +
   `(?:${MEAL}|break|lunch|dinners?|play|registration|reg|assembly|collective worship|` +
   '(?:tutor|form|golden|story|carpet|snack|circle|choosing|free flow)[ -]?time|snack|form(?! ?\\d)|' +
-  '(?:breakfast|after[ -]?school|lunch) club|(?:home|pick[ -]?up|drop[ -]?off)(?:[ -]?time)?)';
+  '(?:breakfast|after[ -]?school|lunch) club|home[ -]?time|(?:pick[ -]?up|drop[ -]?off)(?:[ -]?time)?)';
 const SUBJECT =
   '(?:maths|english|science|history|geography|music|art|drama|computing|computer science|spanish|french|german|' +
   'biology|chemistry|physics|phonics|literacy|numeracy|spellings?|handwriting|guided reading|' +
   'topic|spag|pshe|psed|rshe|citizenship|food tech|technology|textiles|business studies|sociology|psychology|' +
-  '[pr]\\.?e|r\\.?s|d\\.?t|ict|mfl|swimming)';
+  '[pr]\\.?e|r\\.?s|d(?:\\.| ?& ?)?t|ict|mfl|swimming)';
 /** "The maths corridor" and "his science book" are not lessons. */
 const NOT_A_LESSON =
-  '(?! (?:rooms?|corridors?|blocks?|books?|area|corner|cupboard|office|department|sets?|work|test|folder|kit|' +
+  '(?! (?:(?:class|changing )?rooms?|labs?|studios?|corridors?|blocks?|books?|area|corner|cupboards?|office|' +
+  'department|sets?|work|test|folder|kit|fair|poster|' +
   'teacher|staff|club|homework|stairs|toilets)\\b)';
-const WHOSE = '(?:(?:the|my|our|his|her|their|a|double|cover|y(?:ea)?r? ?\\d{1,2}) ){0,3}';
+/** "Swore in Spanish" names a language. */
+const NOT_A_LANGUAGE =
+  '(?<!\\b(?:swore|swears?|swearing|spoke|speaks?|speaking|talked|talking|said|says|saying|shouted|shouting|' +
+  'replied|answered|wrote|written|words?|something|it) (?=in (?:english|french|german|spanish)\\b))';
+const WHOSE = "(?:(?:the|my|our|his|her|their|a|double|cover|y(?:ea)?r? ?\\d{1,2}(?:['’]s)?) ){0,3}";
 
 /** Each pattern is enough on its own to place the incident in the day. */
 const CONCRETE_TIMES: readonly RegExp[] = [
   // 14:05 and 9.15, but not dates (12.05.2026), money, percentages or measurements.
-  new RegExp(`(?<![\\d.:/£$€])(?:[01]?\\d|2[0-3])[:.;][0-5]\\d(?![\\d%]|[.:/]\\d)${NOT_UNIT}`, 'iu'),
+  new RegExp(
+    `(?<![\\d.:/£$€])(?:[01]?\\d|2[0-3])[:.;][0-5]\\d(?::[0-5]\\d)?(?![\\d%]|[.:/]\\d)${NOT_UNIT}`,
+    'iu',
+  ),
   /(?<![\d.:])(?:1[0-2]|0?[1-9])(?:[.:]?[0-5]\d)? ?[ap]\.?m(?![\p{L}])/iu,
   /\bat (?:[01]\d|2[0-3])[0-5]\d\b|\b(?:[01]\d|2[0-3])[0-5]\d ?(?:hrs|hours)\b/iu,
   /\btime ?[:-]? ?(?:[01]?\d|2[0-3])[0-5]\d\b/iu,
   /\bo['’]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
-  new RegExp(`\\b(?:half|quarter|1/4) (?:past|to) (?:${HOUR}|\\d{1,2})\\b`, 'iu'),
+  new RegExp(`\\b(?:half|quarter|1/4)[ -](?:past|to)[ -](?:${HOUR}|\\d{1,2})\\b`, 'iu'),
   new RegExp(`\\bhalf[ -]${HOUR}\\b${NOT_UNIT}`, 'iu'),
   new RegExp(`\\b${MINUTES} past ${HOUR}\\b${NOT_UNIT}`, 'iu'),
-  new RegExp(`\\b(?:at|around|about) ${HOUR_WORD} (?:fifteen|thirty|forty[ -]five)\\b${NOT_UNIT}`, 'iu'),
+  new RegExp(`\\b(?:at|around|about) ${HOUR_WORD} ${SPOKEN_MINUTES}\\b${NOT_UNIT}`, 'iu'),
   // "Five to ten" is also a range, so it needs a word in front, or to open a line (below).
   new RegExp(`\\b${AROUND} ${MINUTES} to ${HOUR}\\b${NOT_UNIT}`, 'iu'),
   // "At nine Pupil A left", but not "looked at nine books".
   new RegExp(
-    `(?:\\b${AROUND} )${HOUR}(?= ?(?:[,;)\\n]|\\.(?!\\d)|$)| (?:pupil|child|student|i|he|she|they|we) )`,
+    `${NOT_AIMED}(?:\\b${AROUND} )${HOUR}(?= ?(?:[,;)\\n]|\\.(?!\\d)|$)| (?:pupil|child|student|i|he|she|they|we) )`,
     'iu',
   ),
-  /\b(?:period|lesson)s? ?(?:[1-9]|one|two|three|four|five|six|seven|eight)\b|(?<!\b(?:see|on) )\bP[1-8]\b|\bper\.? ?[1-8]\b|\bfirst thing (?:this|in the) morning\b/iu,
+  /\b(?:period|lesson)s? ?(?:[1-9]|one|two|three|four|five|six|seven|eight)\b|(?<!\b(?:see|on) )\bP[1-8]\b(?!\.\d)|\bper\.? ?[1-8]\b|\bfirst thing (?:this|in the) morning\b/iu,
   new RegExp(`\\b${ORDINAL} (?:period|lesson)\\b`, 'iu'),
   /\b(?:break|lunch|dinner|play|home|tutor|form|golden|story|carpet|snack|circle)[ -]?time\b/iu,
   new RegExp(`\\bregistration\\b${NOT_A_PLACE}`, 'iu'),
   /\b(?:morning|afternoon) (?:break|play)\b|\b(?:lunch|break|dinner) duty\b|\bwet play\b/iu,
-  /\b(?:breakfast|lunch|after[ -]?school) club\b|\b(?:his|her|their) (?:lunch|dinner)\b/iu,
+  new RegExp(`\\b(?:breakfast|lunch|after[ -]?school) club\\b${NOT_A_PLACE}`, 'iu'),
+  // "Eating his lunch", but not "threw his lunch at Pupil B".
+  new RegExp(
+    `\\b(?:at|during|before|after|over|for|to|eat(?:ing)?|ate|ha(?:d|ve|ving)|finish(?:ed|ing)?|refus(?:ed|ing)) (?:his|her|their) ` +
+      `(?:lunch|dinner)\\b${NOT_A_PLACE}`,
+    'iu',
+  ),
   new RegExp(
     `\\b(?:at|in|on|during|before|after|over|from|since|until|till) (?:the )?${SCHOOL_PART}\\b${NOT_A_PLACE}`,
     'iu',
   ),
-  /\b(?:to|for) (?:lunch|assembly|dinner)\b/iu,
+  new RegExp(`\\b(?:to|for) (?:lunch|assembly|dinner)\\b${NOT_A_PLACE}`, 'iu'),
   /\b(?:before|after) (?:the )?school\b|\b(?:start|end) of (?:the )?(?:school ?)?day\b|\bend of school\b/iu,
   new RegExp(`\\b(?:start|end) of (?:the )?${SCHOOL_PART}\\b`, 'iu'),
   // A named lesson is a place in the timetable.
   new RegExp(
-    `\\b(?:in|during|before|after|(?:start|end|middle) of) ${WHOSE}${SUBJECT}\\b${NOT_A_LESSON}`,
+    `${NOT_A_LANGUAGE}\\b(?:in|during|before|after|(?:start|end|middle) of) ${WHOSE}${SUBJECT}\\b${NOT_A_LESSON}`,
     'iu',
   ),
 ];

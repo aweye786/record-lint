@@ -48,7 +48,8 @@ The two ways of being wrong are not equal. Treating the writer's words as speech
 Treating a child's words as the writer's asks someone to reword what was actually said, which damages the
 record. **Every ambiguity is resolved towards "quoted".**
 
-**Which marks.** Straight and curly, single and double, guillemets, low and full-width marks. Marks are
+**Which marks.** Straight and curly, single and double, guillemets, low and full-width marks, and the backticks,
+acute accents and primes that phones and Word can leave in place of them. Marks are
 paired by family (single or double), not by glyph, because word processors and phone keyboards mix them.
 
 **Which way a mark faces** is decided by the characters on both sides of it. The glyph only breaks ties,
@@ -136,9 +137,12 @@ followed by a combining accent is two. Some editors count columns differently.
 
 ## Rule notes
 
-- **Negation** (`judgement-word`): a match is dropped when a negator precedes it, allowing a few words in
-  between, up to six words back. It reaches over "or", from "nobody", "no other child" or "none of them", from "do not think", and over a
-  verb and its object for "on purpose" and similar.
+- **Negation** (`judgement-word`): one walk back from the match, up to six words, over words that may sit in between.
+  The first word of any other kind decides: a negator, an "or" whose other half is negated, or the verb of a clause
+  that starts with "nobody", "no other child", "none of them" or "I do not think". For "on purpose" and similar it
+  also steps over a verb and its object. "No" as an answer ("said no in a rude way"), "if not rude", "can't believe
+  he was rude" and "did not leave without being rude" do not count as negation, and nor does something left undone
+  ("did not bring it on purpose").
 - **Reported speech without marks** (`judgement-word`): a match is dropped after a verb of saying with a new subject,
   up to 14 words back, ending at a comma or a word such as "but", "then" or "when". What a child says about a family
   member is followed further, past "and" and commas, to the end of the sentence. The harm is not equal: a missed
@@ -178,6 +182,7 @@ Each of these is reported although it arguably should not be.
 | `Pupil A had to play an aggressive shopkeeper.`     | judgement-word    | A listed word used for a role.                                                                         |
 | `Pupil A made a rude hand gesture (middle finger).` | judgement-word    | The detail that follows is not read.                                                                   |
 | `I read a story about a boy who was angry.`         | mind-reading      | A pupil in a story looks like one in the room.                                                         |
+| `Pupil A was no longer rude.`                       | judgement-word    | "No longer" is not read as a negation.                                                                 |
 | `To me, he was upset.`                              | mind-reading      | A comma ends the reach of a hedge.                                                                     |
 | `Pupil A always wears a medical band.`              | absolute-language | A standing fact, not a generalisation.                                                                 |
 
@@ -197,11 +202,13 @@ Each of these is reported although it arguably should not be.
 | `Pupil A swore at Mr B. He was angry.`                   | "He" could be the adult, so nothing is flagged.                       |
 | `He was constantly late.`                                | Near a past-tense verb it is read as one incident.                    |
 | `Pupil A paid 1.20 for a drink.`                         | Read as a time, which silences vague-time.                            |
+| `Pupil A was never not rude.`                            | The nearest negator decides.                                          |
+| `Nobody is that rude.`                                   | "That" is read as in "was not that rude".                             |
 | `Jayden wanted to leave.`                                | A first name is not recognised as a pupil.                            |
 | `He said he would stop and he always shouts.`            | Everything after a reporting verb is left alone by absolute-language. |
 | `Pupil A said 'yes' and was rude to the boys' friends.`  | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
 | `Pupil A gave 'em back, was rude and took boys' bags.`   | `'em` could open a quote, and `boys'` could close it.                 |
-| `Pupil A kicked off the whole lesson.`                   | \"The\" after \"kicked off\" is taken to mean a literal use.          |
+| `Pupil A kicked off the whole lesson.`                   | "The" after "kicked off" is taken to mean a literal use.              |
 
 ## Known quoting failures
 
@@ -222,7 +229,7 @@ These are the cases found where the scanner checks text that is speech. They are
 - Speech that opens with a shortening and holds a quotation that could end in more than one place, such
   as a quoted word ending in `s` (`'cause you said 'yes' you're rude to us'`), or holds a quotation inside
   a quotation. The words before the inner quotation are checked.
-- Backticks or other characters used as quotation marks.
+- Characters not listed under "Which marks" used as quotation marks, such as `「` or `&quot;`.
 - Speech with no quotation marks at all.
 
 ## Deliberately left out
