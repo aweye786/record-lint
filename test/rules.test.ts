@@ -165,6 +165,10 @@ describe('vague-time', () => {
     'in form time',
     'after school',
     'the end of the school day',
+    'at the end of lunch',
+    'at the start of break',
+    'near the end of registration',
+    'by the end of afternoon break',
   ])('accepts "%s"', (time) => {
     expect(flagged(`Pupil A left, ${time}.`, 'vague-time')).toEqual([]);
   });

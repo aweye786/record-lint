@@ -18,6 +18,7 @@ const CONCRETE_TIMES: readonly RegExp[] = [
   /\b(?:break|lunch|home|tutor|form)[ -]?time\b|\bregistration\b|\b(?:morning|afternoon) break\b/iu,
   new RegExp(`\\b(?:at|in|during|before|after|over) (?:the )?${SCHOOL_PART}\\b`, 'iu'),
   /\b(?:before|after) (?:the )?school\b|\b(?:start|end) of (?:the )?(?:school )?day\b/iu,
+  new RegExp(`\\b(?:start|end) of (?:the )?${SCHOOL_PART}\\b`, 'iu'),
 ];
 
 const VAGUE_TIME =
