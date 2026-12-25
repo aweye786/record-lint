@@ -13,7 +13,7 @@ class FakeElement {
   value = '';
   checked = false;
   hidden = false;
-  removed = false;
+  disabled = false;
   readonly dataset: Record<string, string> = {};
   children: unknown[] = [];
   private readonly listeners = new Map<string, () => void>();
@@ -32,9 +32,6 @@ class FakeElement {
   }
   fire(type: string): void {
     this.listeners.get(type)?.();
-  }
-  remove(): void {
-    this.removed = true;
   }
   focus(): void {
     // Nothing to do without a screen.
@@ -70,6 +67,8 @@ beforeAll(async () => {
     'HTMLUListElement',
     'HTMLButtonElement',
     'HTMLSpanElement',
+    'HTMLHeadingElement',
+    'HTMLDialogElement',
   ]) {
     const kind = class extends FakeElement {};
     kinds.set(name, kind);
@@ -84,6 +83,8 @@ beforeAll(async () => {
     ul: 'HTMLUListElement',
     button: 'HTMLButtonElement',
     span: 'HTMLSpanElement',
+    h2: 'HTMLHeadingElement',
+    dialog: 'HTMLDialogElement',
   };
   for (const [id, tag] of tags) {
     const Kind = kinds.get(names[tag] ?? '') ?? FakeElement;
@@ -95,8 +96,10 @@ beforeAll(async () => {
     getElementById: (id: string) => page.get(id) ?? null,
     createElement: () => new FakeElement(),
     createTextNode: (text: string) => text,
+    createDocumentFragment: () => new FakeElement(),
+    addEventListener: () => undefined,
   });
-  vi.stubGlobal('window', { clearTimeout, setTimeout, confirm: () => true });
+  vi.stubGlobal('window', { clearTimeout, setTimeout });
   await import(new URL('../site/playground/main.js', import.meta.url).href);
 });
 
@@ -115,21 +118,21 @@ describe('the page script', () => {
     const names = byId('names');
     record.value = 'At 10:15 Jordan Smith left the room.';
     names.fire('change');
-    expect(textOf(byId('findings'))).not.toContain('possible-name');
+    expect(textOf(byId('findings'))).not.toContain('Possible name');
 
     names.checked = true;
     names.fire('change');
-    expect(textOf(byId('findings'))).toContain('possible-name');
-    expect(byId('summary').textContent).toBe('1 warning');
+    expect(textOf(byId('findings'))).toContain('Possible name');
+    expect(byId('summary').textContent).toBe('1 thing to look at');
 
     names.checked = false;
     names.fire('change');
-    expect(byId('summary').textContent).toBe('No findings');
+    expect(byId('summary').textContent).toBe('Nothing stood out');
   });
 });
 
 describe('the notice for a browser that cannot run the script', () => {
-  const notice = /<p\b[^>]*\bid="unavailable"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+  const notice = /<p\b[^>]*\bid="starting"[^>]*>([\s\S]*?)<\/p>/.exec(html);
 
   it('is in the page itself and visible, so it shows if no script runs', () => {
     expect(notice?.[0]).not.toMatch(/\shidden\b/);
@@ -137,14 +140,15 @@ describe('the notice for a browser that cannot run the script', () => {
     expect(notice?.[1]).toContain('JavaScript');
   });
 
-  it('is removed once the script has started', () => {
-    expect(byId('unavailable').removed).toBe(true);
+  it('is hidden, and the buttons work, once the script has started', () => {
+    expect(byId('starting').hidden).toBe(true);
+    for (const id of ['check', 'example', 'clear']) expect(byId(id).disabled, id).toBe(false);
   });
 
   // A browser too old for the regular expressions fails before any line runs.
-  // Removing the notice last also covers a failure part of the way through.
-  it('is removed by the last thing the script does', () => {
+  // Hiding the notice last also covers a failure part of the way through.
+  it('is hidden by the last thing the script does', () => {
     const script = readFileSync(new URL('../site/playground/main.js', import.meta.url), 'utf8');
-    expect(script.trimEnd().split('\n').at(-1)).toContain("'unavailable'");
+    expect(script.trimEnd().split('\n').at(-1)).toContain("'starting'");
   });
 });

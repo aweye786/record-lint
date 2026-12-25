@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { EXAMPLE, segments, summaryLine } from '../playground/model.js';
+import { EXAMPLE, KINDS, segments, summaryLine } from '../playground/model.js';
 import { lint } from '../src/lint.js';
 
 const range = (offset: number, length: number) => ({ offset, length });
@@ -95,20 +95,58 @@ describe('segments', () => {
 });
 
 describe('summaryLine', () => {
-  const error = { severity: 'error' } as const;
-  const warning = { severity: 'warning' } as const;
-
   it.each([
-    [[], 'No findings'],
-    [[error], '1 error'],
-    [[warning, warning], '2 warnings'],
-    [[error, warning, error], '2 errors, 1 warning'],
-  ])('%j', (diagnostics, line) => {
-    expect(summaryLine(diagnostics)).toBe(line);
+    [0, 'Nothing stood out'],
+    [1, '1 thing to look at'],
+    [4, '4 things to look at'],
+  ])('%i', (findings, line) => {
+    expect(summaryLine(findings)).toBe(line);
+  });
+});
+
+describe('the words on the page', () => {
+  const html = readFileSync(new URL('../playground/index.html', import.meta.url), 'utf8');
+  const visible = html
+    .slice(html.indexOf('<body>'))
+    .replaceAll(/<!--[\s\S]*?-->|<[^>]+>/g, ' ')
+    .replaceAll(/\s+/g, ' ');
+
+  it('opens by saying what it does and that it sends and saves nothing', () => {
+    expect(visible).toContain(
+      'Paste your write-up. See which words sound like opinion instead of fact. This page does not send or save what you type.',
+    );
+  });
+
+  it('puts telling the safeguarding lead before the box', () => {
+    const lead = html.indexOf('Tell your safeguarding lead now.');
+    expect(lead).toBeGreaterThan(0);
+    expect(lead).toBeLessThan(html.indexOf('<textarea'));
+  });
+
+  it('says it is not a safeguarding tool and has not been checked by an expert', () => {
+    expect(visible).toContain('It is not a safeguarding tool.');
+    expect(visible).toContain('Nobody with safeguarding experience has checked its suggestions yet.');
+  });
+
+  it('uses no linter words', () => {
+    const kinds = Object.values(KINDS).map(({ name, about }) => `${name} ${about}`);
+    expect([visible.replace('record-lint', ''), ...kinds].join(' ')).not.toMatch(
+      /\b(?:errors?|warnings?|findings?|lint(?:er)?|rules?)\b/i,
+    );
   });
 });
 
 it('uses the example record from examples/', () => {
   const file = readFileSync(new URL('../examples/record.txt', import.meta.url), 'utf8');
   expect(EXAMPLE).toBe(file.replaceAll('\r\n', '\n').trimEnd());
+});
+
+it('has something in the example for each main kind of note, and speech that is left alone', () => {
+  expect(lint(EXAMPLE).map((diagnostic) => diagnostic.ruleId)).toEqual([
+    'vague-time',
+    'judgement-word',
+    'mind-reading',
+    'judgement-word',
+  ]);
+  expect(EXAMPLE).toContain('"You\'re so aggressive,"');
 });

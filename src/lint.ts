@@ -1,6 +1,8 @@
+import { continuedAccounts } from './rules/accounts.js';
 import { RULES } from './rules/index.js';
 import { words } from './rules/phrases.js';
 import { isWord, parseDocument } from './text/document.js';
+import type { Span } from './text/paragraphs.js';
 import { createPositionResolver } from './text/position.js';
 import type { Diagnostic, ExtraWord, LintOptions, RuleId, RuleSetting, Severity } from './types.js';
 
@@ -8,6 +10,21 @@ export const RULE_IDS: readonly RuleId[] = RULES.map((rule) => rule.id);
 
 export function isRuleId(value: string): value is RuleId {
   return (RULE_IDS as readonly string[]).includes(value);
+}
+
+/** The rules that ask for wording to change, which must not reach into somebody's account. */
+const WORDING: readonly RuleId[] = ['judgement-word', 'mind-reading', 'absolute-language'];
+
+/** `spans` are in order and do not overlap, so this halves the search each time. */
+function isWithin(spans: readonly Span[], offset: number): boolean {
+  let low = 0;
+  let high = spans.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((spans[middle]?.end ?? 0) <= offset) low = middle + 1;
+    else high = middle;
+  }
+  return (spans[low]?.start ?? Infinity) <= offset;
 }
 
 const SETTINGS: readonly string[] = ['off', 'warning', 'error'] satisfies RuleSetting[];
@@ -40,11 +57,14 @@ export function lint(text: string, options: LintOptions = {}): Diagnostic[] {
   const document = parseDocument(text);
   const found: (Omit<Diagnostic, 'range' | 'excerpt'> & { start: number; end: number })[] = [];
 
+  const accounts = continuedAccounts(document);
+
   for (const rule of RULES) {
     const setting = rules[rule.id] ?? rule.defaultSetting;
     if (setting === 'off') continue;
     const severity: Severity = setting;
     for (const finding of rule.check(document, { extraWords })) {
+      if (WORDING.includes(rule.id) && isWithin(accounts, finding.start)) continue;
       found.push({ ...finding, ruleId: rule.id, severity });
     }
   }

@@ -1,42 +1,81 @@
 import type { Finding, Rule } from './types.js';
 
-const HOUR_WORD = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})';
+const HOUR_WORD = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+const HOUR = `(?:${HOUR_WORD}|1[0-2]|0?[1-9])`;
+const MINUTES = '(?:twenty[ -]?five|twenty|ten|five|25|20|10|5)(?: ?min(?:ute)?s?)?';
 const ORDINAL = '(?:first|second|third|fourth|fifth|sixth|last|final|[1-8](?:st|nd|rd|th))';
-const SCHOOL_PART =
-  '(?:(?:morning|afternoon|lunch)[ -]?)?(?:break|lunch|registration|assembly|tutor[ -]?time|form[ -]?time|dinner)';
+const AROUND =
+  '(?:at|about|around|approx\\.?|approximately|roughly|by|until|til|till|since|before|after|just gone|it was|@)';
+/** After a number, these make it a count or a measurement and not a time. */
+const NOT_UNIT =
+  '(?! ?(?:%|m|cm|mm|km|kg|g|s|secs?|seconds?|mins?|minutes?|hours?|days?|weeks?|months?|years?|yrs?|metres?|' +
+  'meters?|miles?|litres?|grams?|points?|marks?|times|children|pupils|students|kids|boys|girls|people|of|another|others?|time)\\b)';
 /** After a part of the day, these make it a place or a thing: "the lunch hall". */
-const NOT_A_PLACE = '(?![ -](?:hall|room|queue|table|desk|area|box|money|card))';
-/** Words which show that a number is being given as a time. */
-const AT_A_TIME = '(?:at|around|about|by|until|till|since|before|after|it was)';
-const MINUTES = '(?:five|ten|twenty(?:[ -]five)?|\\d{1,2})';
-/** After an hour, these show that something was being counted: "half one of the class". */
-const NOT_COUNTED =
-  "(?![\\p{L}\\p{N}'’-]|[.:]\\p{N}| (?:of|pupils|students|children|minutes?|mins?|hours?|times?|seconds?|years?|another|others?)(?![\\p{L}]))";
+const NOT_A_PLACE = '(?![ -](?:hall|room|queue|table|desk|area|box|money|card)\\b)';
+const MEAL = '(?:break|lunch|dinner|play)[ -]?time';
+const SCHOOL_PART =
+  '(?:(?:morning|afternoon|lunch|first|second|wet|am|pm) ?)?' +
+  `(?:${MEAL}|break|lunch|dinners?|play|registration|reg|assembly|collective worship|` +
+  '(?:tutor|form|golden|story|carpet|snack|circle|choosing|free flow)[ -]?time|snack|form(?! ?\\d)|' +
+  '(?:breakfast|after[ -]?school|lunch) club|(?:home|pick[ -]?up|drop[ -]?off)(?:[ -]?time)?)';
+const SUBJECT =
+  '(?:maths|english|science|history|geography|music|art|drama|computing|computer science|spanish|french|german|' +
+  'biology|chemistry|physics|phonics|literacy|numeracy|spellings?|handwriting|guided reading|' +
+  'topic|spag|pshe|psed|rshe|citizenship|food tech|technology|textiles|business studies|sociology|psychology|' +
+  '[pr]\\.?e|r\\.?s|d\\.?t|ict|mfl|swimming)';
+/** "The maths corridor" and "his science book" are not lessons. */
+const NOT_A_LESSON =
+  '(?! (?:rooms?|corridors?|blocks?|books?|area|corner|cupboard|office|department|sets?|work|test|folder|kit|' +
+  'teacher|staff|club|homework|stairs|toilets)\\b)';
+const WHOSE = '(?:(?:the|my|our|his|her|their|a|double|cover|y(?:ea)?r? ?\\d{1,2}) ){0,3}';
 
 /** Each pattern is enough on its own to place the incident in the day. */
 const CONCRETE_TIMES: readonly RegExp[] = [
-  // 14:05 and 9.15, but not dates (12.05.2026), money or percentages.
-  /(?<![\d.:/£$€])(?:[01]?\d|2[0-3])[:.][0-5]\d(?![\d%]|[.:/]\d)/u,
-  /(?<![\d.:])(?:1[0-2]|0?[1-9])(?:[.:][0-5]\d)? ?[ap]\.?m(?![\p{L}])/iu,
+  // 14:05 and 9.15, but not dates (12.05.2026), money, percentages or measurements.
+  new RegExp(`(?<![\\d.:/£$€])(?:[01]?\\d|2[0-3])[:.;][0-5]\\d(?![\\d%]|[.:/]\\d)${NOT_UNIT}`, 'iu'),
+  /(?<![\d.:])(?:1[0-2]|0?[1-9])(?:[.:]?[0-5]\d)? ?[ap]\.?m(?![\p{L}])/iu,
   /\bat (?:[01]\d|2[0-3])[0-5]\d\b|\b(?:[01]\d|2[0-3])[0-5]\d ?(?:hrs|hours)\b/iu,
-  /\bo['’]clock\b|\b(?:noon|midday|midnight)\b/iu,
-  new RegExp(`\\b(?:half|quarter) (?:past|to) ${HOUR_WORD}\\b`, 'iu'),
-  // "half ten" and "ten to nine" are also how things are counted, so they need
-  // a word before them that introduces a time.
-  new RegExp(`\\b${AT_A_TIME} half ${HOUR_WORD}${NOT_COUNTED}`, 'iu'),
-  new RegExp(`\\b${AT_A_TIME} ${MINUTES} to ${HOUR_WORD}${NOT_COUNTED}`, 'iu'),
-  new RegExp(`\\b${MINUTES} past ${HOUR_WORD}${NOT_COUNTED}`, 'iu'),
-  new RegExp(`\\b(?:at|around|about) ${HOUR_WORD} (?:fifteen|thirty|forty[ -]five)${NOT_COUNTED}`, 'iu'),
-  /\b(?:period|lesson) ?(?:[1-9]|one|two|three|four|five|six|seven|eight)\b|\bP[1-8]\b/iu,
-  new RegExp(`\\b${ORDINAL} (?:period|lesson)\\b`, 'iu'),
-  /\b(?:break|lunch|dinner|play|home|tutor|form)[ -]?time\b|\b(?:morning|afternoon) break\b/iu,
-  new RegExp(`\\bregistration\\b${NOT_A_PLACE}`, 'iu'),
+  /\btime ?[:-]? ?(?:[01]?\d|2[0-3])[0-5]\d\b/iu,
+  /\bo['’]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
+  new RegExp(`\\b(?:half|quarter|1/4) (?:past|to) (?:${HOUR}|\\d{1,2})\\b`, 'iu'),
+  new RegExp(`\\bhalf[ -]${HOUR}\\b${NOT_UNIT}`, 'iu'),
+  new RegExp(`\\b${MINUTES} past ${HOUR}\\b${NOT_UNIT}`, 'iu'),
+  new RegExp(`\\b(?:at|around|about) ${HOUR_WORD} (?:fifteen|thirty|forty[ -]five)\\b${NOT_UNIT}`, 'iu'),
+  // "Five to ten" is also a range, so it needs a word in front, or to open a line (below).
+  new RegExp(`\\b${AROUND} ${MINUTES} to ${HOUR}\\b${NOT_UNIT}`, 'iu'),
+  // "At nine Pupil A left", but not "looked at nine books".
   new RegExp(
-    `\\b(?:at|in|during|before|after|over|since|until|till|from) (?:the )?${SCHOOL_PART}\\b${NOT_A_PLACE}`,
+    `(?:\\b${AROUND} )${HOUR}(?= ?(?:[,;)\\n]|\\.(?!\\d)|$)| (?:pupil|child|student|i|he|she|they|we) )`,
     'iu',
   ),
-  /\b(?:before|after) (?:the )?school\b|\b(?:start|end) of (?:the )?(?:school )?day\b/iu,
+  /\b(?:period|lesson)s? ?(?:[1-9]|one|two|three|four|five|six|seven|eight)\b|(?<!\b(?:see|on) )\bP[1-8]\b|\bper\.? ?[1-8]\b|\bfirst thing (?:this|in the) morning\b/iu,
+  new RegExp(`\\b${ORDINAL} (?:period|lesson)\\b`, 'iu'),
+  /\b(?:break|lunch|dinner|play|home|tutor|form|golden|story|carpet|snack|circle)[ -]?time\b/iu,
+  new RegExp(`\\bregistration\\b${NOT_A_PLACE}`, 'iu'),
+  /\b(?:morning|afternoon) (?:break|play)\b|\b(?:lunch|break|dinner) duty\b|\bwet play\b/iu,
+  /\b(?:breakfast|lunch|after[ -]?school) club\b|\b(?:his|her|their) (?:lunch|dinner)\b/iu,
+  new RegExp(
+    `\\b(?:at|in|on|during|before|after|over|from|since|until|till) (?:the )?${SCHOOL_PART}\\b${NOT_A_PLACE}`,
+    'iu',
+  ),
+  /\b(?:to|for) (?:lunch|assembly|dinner)\b/iu,
+  /\b(?:before|after) (?:the )?school\b|\b(?:start|end) of (?:the )?(?:school ?)?day\b|\bend of school\b/iu,
   new RegExp(`\\b(?:start|end) of (?:the )?${SCHOOL_PART}\\b`, 'iu'),
+  // A named lesson is a place in the timetable.
+  new RegExp(
+    `\\b(?:in|during|before|after|(?:start|end|middle) of) ${WHOSE}${SUBJECT}\\b${NOT_A_LESSON}`,
+    'iu',
+  ),
+];
+
+/** Notes often open a line with the time. These need the line breaks. */
+const LINE_OPENINGS: readonly RegExp[] = [
+  // "0945 Pupil A ..."
+  /^[ \t]*(?:0[7-9]|1[0-6])[0-5]\d\b(?! ?\/)/mu,
+  new RegExp(`^[ \\t]*${MINUTES} to ${HOUR}\\b${NOT_UNIT}`, 'imu'),
+  // "Lunch. Pupil A ..." and "Break - Pupil A ..."
+  /^[ \t]*(?:lunch|break|dinner|assembly|snack|reg)(?: ?[-–—:.,]|$)/imu,
+  /^[ \t]*play ?[-–—:]/imu,
 ];
 
 const VAGUE_TIME =
@@ -44,15 +83,22 @@ const VAGUE_TIME =
 
 const SUGGESTION = 'Add the clock time, or the lesson or part of the day, such as "10:15" or "period 3".';
 
+function hasTime(visible: string): boolean {
+  // The patterns are written with single spaces, and records wrap lines.
+  // Single spaces are left alone: there are far too many to be worth replacing.
+  const spaced = visible.replaceAll(/\s{2,}|[^\S ]/gu, ' ');
+  return (
+    CONCRETE_TIMES.some((pattern) => pattern.test(spaced)) ||
+    LINE_OPENINGS.some((pattern) => pattern.test(visible))
+  );
+}
+
 export const vagueTime: Rule = {
   id: 'vague-time',
   defaultSetting: 'warning',
   summary: 'No clock time or school period in the record',
   check({ visible, sentences, scan }): Finding[] {
-    // The patterns are written with single spaces, and records wrap lines.
-    // Single spaces are left alone: there are far too many to be worth replacing.
-    const spaced = visible.replaceAll(/\s{2,}|[^\S ]/gu, ' ');
-    if (sentences.length === 0 || CONCRETE_TIMES.some((pattern) => pattern.test(spaced))) return [];
+    if (sentences.length === 0 || hasTime(visible)) return [];
     // With a stray quotation mark, the time may be in the part we could not read.
     if (scan.unmatched.length > 0) return [];
 

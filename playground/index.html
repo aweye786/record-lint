@@ -4,12 +4,18 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Check the wording of a school incident record in your browser." />
-    <title>record-lint: check the wording of an incident record</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f3a8a" />
+    <!-- Stops iPhones turning times and numbers in a record into links. -->
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+    <meta
+      name="description"
+      content="Paste a school incident write-up and see which words sound like opinion instead of fact. The page does not send or save what you type."
+    />
+    <title>Incident Record Checker</title>
     <!-- An empty icon, so the browser does not ask the server for one. -->
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
@@ -17,104 +23,158 @@
   </head>
   <body>
     <header>
-      <h1>Check the wording of an incident record</h1>
-      <p class="promise">
-        <strong>Nothing you type leaves this page.</strong> The checks run in your browser.
-      </p>
-      <!-- The script removes this once it has started, so it stays if the script cannot run. -->
-      <p class="promise" id="unavailable">
-        <strong>The checker has not started.</strong> If this message stays, check that JavaScript is on and
-        that your browser is up to date. Safari needs version 16.4 or later.
-      </p>
+      <div class="wrap">
+        <h1>Incident Record Checker</h1>
+        <p>
+          Paste your write-up. See which words sound like opinion instead of fact.
+          <strong>This page does not send or save what you type.</strong>
+        </p>
+      </div>
     </header>
 
-    <main>
+    <p class="first">
+      <span class="wrap">
+        <strong>Worried about a child?</strong> Tell your safeguarding lead now. Don’t wait to improve the
+        wording.
+      </span>
+    </p>
+
+    <main class="wrap">
       <div class="columns">
-        <section aria-labelledby="record-heading">
-          <h2 id="record-heading"><label for="record">Your record</label></h2>
-          <p id="record-hint">Use initials or “Pupil A”, not names.</p>
+        <section class="sheet" aria-labelledby="record-heading">
+          <h2 id="record-heading"><label for="record">Your write-up</label></h2>
+          <p id="record-hint">
+            Use a real record only if your school has approved this page. Write “Pupil A”, not names.
+          </p>
+          <p id="starting" role="status">
+            Getting ready. If this stays, check that JavaScript is on and your browser is up to date. Safari
+            needs version 16.4 or later.
+          </p>
+          <p class="actions"><button type="button" id="example" disabled>Try the example first</button></p>
           <!-- Spelling, translation and form-restore features can copy text out of a page. -->
           <textarea
             id="record"
-            rows="12"
+            rows="4"
             aria-describedby="record-hint"
             autocomplete="off"
             autocorrect="off"
             spellcheck="false"
+            writingsuggestions="false"
             translate="no"
             data-gramm="false"
           ></textarea>
           <p class="actions">
-            <button type="button" id="example">Load example</button>
-            <button type="button" id="clear">Clear</button>
+            <button type="button" id="check" class="main" disabled>Check my write-up</button>
+            <button type="button" id="clear" disabled hidden>Clear</button>
           </p>
           <p class="option">
             <label>
               <input type="checkbox" id="names" aria-describedby="names-hint" autocomplete="off" />
-              Also flag possible full names
+              Also look for full names
             </label>
           </p>
           <p id="names-hint">
-            It only notices two or more capitalised words in a row. It misses single names, and flags some
-            places and titles, so no finding does not mean there are no names.
+            It only notices two or more words in a row with capital letters. It misses single names and marks
+            some places, so check for names yourself too.
           </p>
         </section>
 
-        <section aria-labelledby="findings-heading">
-          <h2 id="findings-heading">Findings</h2>
-          <p id="summary" role="status">Nothing to check yet</p>
+        <section class="results" aria-labelledby="summary">
+          <h2 id="summary" tabindex="-1">Your notes</h2>
+          <p id="announce" class="unseen" role="status"></p>
+          <p id="note"></p>
+
+          <div id="looks-for">
+            <h3>What it looks for</h3>
+            <!-- Safari drops an unmarked list unless it has the role. -->
+            <ul id="kinds" role="list"></ul>
+          </div>
+
           <div id="results" hidden>
-            <p>Only the wording is checked, not whether the record is accurate, fair or complete.</p>
-            <h3>Marked copy</h3>
+            <h3 class="unseen">Your write-up, marked</h3>
             <div id="copy" class="copy" translate="no"></div>
-            <ol id="findings" translate="no"></ol>
+            <ol id="findings" role="list" translate="no"></ol>
+            <p class="quiet">
+              Words inside speech marks are not checked, because they are what someone said.
+            </p>
           </div>
         </section>
       </div>
+    </main>
 
-      <section class="about" aria-labelledby="about-heading">
-        <h2 id="about-heading">What this checks</h2>
-        <ul id="rules"></ul>
-        <p>Words inside quotation marks are treated as what someone said, and are not checked.</p>
+    <div class="about">
+      <div class="wrap">
+        <section aria-labelledby="also-heading">
+          <h2 id="also-heading">A record also needs</h2>
+          <ul>
+            <li>The date, time and place, and who was there.</li>
+            <li>What happened just before, what you did and who you told.</li>
+            <li>What you saw yourself, kept apart from what someone told you.</li>
+            <li>A child’s own words, exactly as they said them, slang and swearing included.</li>
+            <li>Your opinion only where it helps, labelled as opinion, with what made you think it.</li>
+          </ul>
+          <p>
+            Keep your first notes. This page cannot tell whether any of these are missing, apart from a time.
+          </p>
+        </section>
 
-        <h2>What it does not do</h2>
-        <ul>
-          <li>It does not understand what you wrote. It misses things and sometimes flags what is fine.</li>
-          <li>It works on English, written in the UK style.</li>
-          <li>
-            <strong>It is not a safeguarding tool.</strong> It does not detect risk, harm or disclosures. If
-            something worries you, follow your school’s safeguarding procedure.
-          </li>
-          <li>Your school’s own recording policy comes first.</li>
-        </ul>
+        <section aria-labelledby="limits-heading">
+          <h2 id="limits-heading">Before you rely on it</h2>
+          <p><strong>It is not a safeguarding tool.</strong> It cannot spot risk, harm or a disclosure.</p>
+          <p>
+            Nobody with safeguarding experience has checked its suggestions yet. Your school’s own policy on
+            writing records comes first.
+          </p>
+          <p>
+            It matches words and does not understand your write-up, so it misses things and sometimes marks
+            words that are fine. It works on UK English.
+          </p>
+        </section>
 
-        <h2>Your privacy</h2>
+        <section aria-labelledby="privacy-heading">
+          <h2 id="privacy-heading">Your privacy</h2>
+          <p>
+            The checking happens in your browser. Browser extensions, your browser’s own features, your
+            keyboard app and other software on the device may still be able to read what you type.
+          </p>
+          <p>
+            “Pupil A” or initials may not be enough to hide who a child is. They are for this page only: in
+            the real record, name people the way your school asks.
+          </p>
+          <p>
+            If you reload the page, your write-up is gone. On a shared computer, press Clear and close the tab
+            when you finish, or the Back button may bring it back.
+          </p>
+          <p>GitHub, which hosts the page, can see that you visited, but not what you type.</p>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <div class="wrap">
         <p>
-          Once loaded, the page asks for nothing more, sends nothing and saves nothing. Its content security
-          policy tells your browser to block scripts from other sites and background connections.
-        </p>
-        <p>
-          It cannot protect you from browser extensions that read pages, software on your computer or someone
-          looking at your screen. GitHub, which hosts the page, can see that you visited it, but not what you
-          type. On a shared computer, press Clear and close the tab when you finish.
-        </p>
-
-        <p>
+          Free, with its
           <a href="https://github.com/aweye786/record-lint" target="_blank" rel="noopener noreferrer"
-            >Source code on GitHub (opens in a new tab)</a
-          >
+            >code open to read (new tab)</a
+          >. Checks by record-lint <span id="version"></span>.
         </p>
         <p>
           <a
             href="https://github.com/aweye786/record-lint/blob/main/docs/design.md"
             target="_blank"
             rel="noopener noreferrer"
-            >How it works and where it goes wrong (opens in a new tab)</a
+            >How it works and where it goes wrong (new tab)</a
           >
         </p>
-      </section>
-    </main>
+      </div>
+    </footer>
 
-    <footer>record-lint <span id="version"></span></footer>
+    <dialog id="confirm" aria-labelledby="question">
+      <p id="question"></p>
+      <p class="actions">
+        <button type="button" id="yes" class="main"></button>
+        <button type="button" id="no" autofocus>Keep my write-up</button>
+      </p>
+    </dialog>
   </body>
 </html>

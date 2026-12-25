@@ -8,7 +8,8 @@ deterministic, tested checks: the same text always gives the same result, nothin
 words inside quotation marks are treated as what someone said and are not checked. The
 [cases where quote detection fails](docs/design.md#known-quoting-failures) are listed.
 
-**[Try it in your browser](https://aweye786.github.io/record-lint/)**, with nothing to install.
+School staff can use it as a phone-friendly page, the
+**[Incident Record Checker](https://aweye786.github.io/record-lint/)**, with nothing to install.
 
 ## Example
 
@@ -34,7 +35,7 @@ examples/record.txt:1:13: error judgement-word: "defiant" describes character, n
 examples/record.txt:1:45: warning mind-reading: "He wanted" states what was in someone's mind as fact.
   1 | ...l A was defiant when asked to sit down. He wanted to get a reaction and then sto...
     |                                            ^^^^^^^^^
-  help: Describe what you saw or heard, write "appeared ...", or remove it.
+  help: Say what you saw or heard that made you think this.
 
 examples/record.txt:1:82: error judgement-word: "stormed out" colours the action instead of describing it.
   1 | ...n. He wanted to get a reaction and then stormed out.
@@ -90,12 +91,12 @@ const diagnostics = lint('At 10:15 Pupil A was defiant.', {
 `lint` is pure: no input or output, and no state between calls. `offset` and `length` are UTF-16 code
 units. `line` and `column` are 1-based, with columns counted in code points.
 
-## Playground
+## Incident Record Checker
 
-The [browser page](https://aweye786.github.io/record-lint/) is for people who do not use a command line. Paste
-a record and the findings appear as you type, underlined and numbered in a copy of the text. It uses the
-default rules. A box, unticked to begin with, adds `possible-name`, which only notices two or more
-capitalised words in a row, so a clean result does not mean there are no names.
+The [page](https://aweye786.github.io/record-lint/) is for school staff, on a phone or a computer. Paste a
+write-up, or try the invented example, and each word worth another look is highlighted, numbered and explained
+in plain language. It uses the default rules. A box, unticked to begin with, adds `possible-name`. Nobody with safeguarding experience has
+checked its advice yet. The spec is in [docs/incident-record-checker.md](docs/incident-record-checker.md).
 
 It runs the same compiled modules as the command line; a test compares the two byte for byte. After the page
 has loaded it makes no requests and stores nothing. Its content security policy tells the browser to block
@@ -168,7 +169,7 @@ npm run lint          # ESLint with type information
 npm run format:check  # Prettier
 npm run typecheck
 npm run build
-npm run build:site    # the browser playground, into site/
+npm run build:site    # the Incident Record Checker, into site/
 npm test              # builds both first, then runs Vitest
 npm run bench
 ```

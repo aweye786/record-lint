@@ -53,6 +53,8 @@ describe('the built playground', () => {
       "connect-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
+      "require-trusted-types-for 'script'",
+      "trusted-types 'none'",
     ]);
   });
 
@@ -64,10 +66,21 @@ describe('the built playground', () => {
     expect(read('site/style.css')).not.toMatch(/url\(|@import/);
   });
 
+  it('asks the browser not to keep, check or complete the write-up', () => {
+    const box = /<textarea[^>]*>/.exec(html)?.[0];
+    // Without autocomplete="off" the text was found in the browser's session files on disk.
+    for (const attribute of ['autocomplete="off"', 'spellcheck="false"', 'writingsuggestions="false"']) {
+      expect(box).toContain(attribute);
+    }
+  });
+
   it.each(scripts('site/playground/'))('%s cannot send, store or inject text', (path) => {
     const source = read(`site/playground/${path}`);
     expect(source).not.toMatch(/\b(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource|import\s*\()/);
     expect(source).not.toMatch(/\b(?:localStorage|sessionStorage|indexedDB|cookie|location|window\.open)\b/);
+    expect(source).not.toMatch(
+      /\b(?:clipboard|postMessage|new Image|Worker)\b|\.(?:src|href|action|submit)\b/,
+    );
     expect(source).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   });
 });
