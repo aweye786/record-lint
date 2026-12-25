@@ -29,14 +29,16 @@ The cost is real. A record can pass with no findings and still be badly written.
 ## Shape
 
 ```text
-text ─▶ quote scanner ─▶ masked view ─▶ sentences of tokens ─▶ rules ─▶ diagnostics
+text ─▶ quote scanner ─▶ masked view ─▶ sentences of tokens ─▶ rules ─▶ accounts left out ─▶ diagnostics
 ```
 
 - `src/text/quotes.ts` finds reported speech.
 - `src/text/document.ts` replaces every quoted character with NUL, keeping offsets, then splits what is
   left into sentences and tokens.
-- `src/rules/` contains one module for each rule. A rule receives the masked view only.
-- `src/lint.ts` applies severity, orders findings and computes line and column from the original text.
+- `src/rules/` contains one module for each rule, and the word lists and helpers they share. A rule receives the masked view only.
+- `src/rules/accounts.ts` finds the parts that are somebody's account although no marks show it.
+- `src/lint.ts` runs the rules, drops wording findings that fall inside such an account, applies severity, orders
+  what is left and computes line and column from the original text.
 
 Rules are never given the original text, so a rule cannot report a quoted word by mistake. A quotation
 also ends the sentence it sits in, so a phrase cannot be assembled from the words on either side of it
@@ -279,4 +281,6 @@ These are the cases found where the scanner checks text that is speech. They are
    that returns ranges in the masked view. Use the tokens so that ranges cannot include a quotation.
 3. Add it to `RULES` in `src/rules/index.ts`.
 4. Write `docs/rules/<id>.md` with "Flagged" and "Accepted" blocks. The tests run every line of both.
-5. Add the row to the table in the README, and unit tests to `test/rules.test.ts`.
+5. If it asks for wording to change, add it to `WORDING` in `src/lint.ts`, so that it stays out of accounts.
+6. Name it for the page: add it to `KINDS` in `playground/model.ts`.
+7. Add the row to the table in the README, and unit tests to `test/rules.test.ts`.
