@@ -181,6 +181,22 @@ function findElisionCloser(
   return { clear: -1, ambiguous, stop: marks.length };
 }
 
+/**
+ * A double quotation that opens between two single marks and does not close
+ * between them is still speech, however the single marks pair. Returns the index
+ * of its opening mark, or -1.
+ */
+function doubleCutBy(marks: readonly Mark[], from: number, closer: number, lastDouble: number): number {
+  for (let index = from + 1; index < closer; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.family !== 'double' || mark.direction === 'close') continue;
+    const end = index < lastDouble ? findCloser(marks, index, 'double') : -1;
+    if (end === -1 || end > closer) return index;
+    index = end;
+  }
+  return -1;
+}
+
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
 function isBenignApostrophe(text: string, mark: Mark): boolean {
   return mark.family === 'single' && (mark.ambiguous || /\p{N}/u.test(characterBefore(text, mark.offset)));
@@ -245,7 +261,9 @@ function scanParagraph(
 
     if (closer !== -1) {
       quoted.push({ start: mark.offset, end: (marks[closer] as Mark).offset + 1 });
-      index = closer;
+      const cut = mark.family === 'single' ? doubleCutBy(marks, index, closer, lastCloser.double) : -1;
+      // Read on from the double quotation that was cut, so that all of it is quoted.
+      index = cut === -1 ? closer : cut - 1;
     } else if (!mark.elision) {
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;

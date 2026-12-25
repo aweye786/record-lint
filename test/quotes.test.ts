@@ -69,6 +69,11 @@ const SPEECH_ONLY: readonly [string, string][] = [
   ['opening glued to a word', "Pupil A said'you are rude' to me."],
   ['closing glued to a word', "Pupil A said 'you are rude'and left."],
   ['inch mark inside speech', 'Pupil A said "the 5" ruler is rude" to me.'],
+  [
+    'a stray mark before a double quotation that runs on',
+    'x \'y said "the boys\' bags, you rude lot.\n\nGo." and left.',
+  ],
+  ['a clear closer inside a double quotation', 'x \'y said "the boys\', you rude lot.\n\nGo." and left.'],
   ['non-ASCII around the marks', 'Pupil A said \u{1F44D}"tu es rude, café"\u{1F44D} to me.'],
 ];
 
@@ -173,7 +178,6 @@ describe('known limits of the scanner', () => {
     ['a dropped letter that is not in the table', "he said 'wi' you, rude kids' and left."],
     ['a possessive in the first of two paragraphs', "he said 'the boys' ball.\n\nyou rude kids' and left."],
     ['a nested quotation after a shortening', "he said 'cause you said 'no' you're rude to us' and left."],
-    ['a stray mark before a broken double quotation', 'x \'y said "the boys\' bags, rude.\n\nGo." and left.'],
   ])('under-quotes: %s', (_, text) => {
     expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
   });

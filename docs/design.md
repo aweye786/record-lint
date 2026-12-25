@@ -62,6 +62,10 @@ paired by family (single or double), not by glyph, because word processors and p
 | After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred.   |
 | The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                  |
 
+**Double quotations are not cut.** Single marks are the less reliable of the two. If a pair of them ends
+part way through a double quotation, or before a double quotation that runs on into another paragraph, the
+double quotation is still read and protected to its own end.
+
 **Nesting** within one family is counted. If the nesting never balances, and no mark after a word such as
 `boys'` could be the end, the outer mark is treated as unmatched rather than guessed at. Quotes of the
 other family inside a quotation are masked with the rest of it.
@@ -154,9 +158,6 @@ These are the cases found where the scanner checks text that is speech. They are
   (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
 - Speech that opens with a shortening, holds another single quotation and ends like a possessive
   (`'cause you said 'no' you're rude to us'`).
-- A stray single mark, or a shortening, before a double quotation, where an apostrophe inside the
-  quotation appears to close it. The double mark left over usually protects the speech, but not if the
-  quotation runs over a paragraph break, or if a later single mark pairs past its closing mark.
 - Backticks or other characters used as quotation marks.
 - Speech with no quotation marks at all.
 
