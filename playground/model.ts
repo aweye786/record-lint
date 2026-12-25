@@ -1,5 +1,5 @@
 /** The parts of the page that need no DOM, so that they can be tested. */
-import type { Diagnostic, Range } from '../src/types.js';
+import type { Range, RuleId } from '../src/types.js';
 
 /** Invented. Kept equal to examples/record.txt by a test. */
 export const EXAMPLE = `Pupil A was defiant when asked to sit down. He wanted to get a reaction and then stormed out.
@@ -43,16 +43,35 @@ export function segments(text: string, ranges: readonly Pick<Range, 'offset' | '
   });
 }
 
-function count(number: number, noun: string): string {
-  return `${String(number)} ${noun}${number === 1 ? '' : 's'}`;
-}
+/** What each rule is called on the page, for readers who have never met a linter. */
+export const KINDS: Readonly<Record<RuleId, { readonly name: string; readonly about: string }>> = {
+  'judgement-word': {
+    name: 'Opinion word',
+    about: 'Words that judge the pupil or guess why they did it, such as “defiant” or “on purpose”.',
+  },
+  'mind-reading': {
+    name: 'Guess about thoughts or feelings',
+    about: 'What a pupil thought or felt, written as fact, such as “he wanted to” or “she was angry”.',
+  },
+  'absolute-language': {
+    name: 'Always or never',
+    about: 'Words such as “always” and “never” about a pupil, where one record can only show one event.',
+  },
+  'vague-time': {
+    name: 'Missing time',
+    about: 'No clock time, lesson or break anywhere in the write-up.',
+  },
+  'unmatched-quote': {
+    name: 'Missing speech mark',
+    about: 'A speech mark with no partner, which leaves some words unchecked.',
+  },
+  'possible-name': {
+    name: 'Possible name',
+    about: 'Two words with capital letters that may be a full name.',
+  },
+};
 
-export function summaryLine(diagnostics: readonly Pick<Diagnostic, 'severity'>[]): string {
-  const errors = diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length;
-  const warnings = diagnostics.length - errors;
-  const parts = [
-    ...(errors > 0 ? [count(errors, 'error')] : []),
-    ...(warnings > 0 ? [count(warnings, 'warning')] : []),
-  ];
-  return parts.join(', ') || 'No findings';
+export function summaryLine(findings: number): string {
+  if (findings === 0) return 'Nothing stood out';
+  return findings === 1 ? '1 thing to look at' : `${String(findings)} things to look at`;
 }

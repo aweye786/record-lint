@@ -2,7 +2,7 @@
 import { lint, type Diagnostic } from '../src/index.js';
 import { RULES } from '../src/rules/index.js';
 import { VERSION } from '../src/version.js';
-import { EXAMPLE, segments, summaryLine } from './model.js';
+import { EXAMPLE, KINDS, segments, summaryLine } from './model.js';
 
 /** How long typing must pause before the record is checked. */
 const DELAY_MS = 300;
@@ -26,16 +26,32 @@ function make<K extends keyof HTMLElementTagNameMap>(
 }
 
 const record = element('record', HTMLTextAreaElement);
-const summary = element('summary', HTMLParagraphElement);
+const summary = element('summary', HTMLHeadingElement);
+const announce = element('announce', HTMLParagraphElement);
+const note = element('note', HTMLParagraphElement);
+const looksFor = element('looks-for', HTMLDivElement);
 const results = element('results', HTMLDivElement);
 const copy = element('copy', HTMLDivElement);
 const list = element('findings', HTMLOListElement);
+const check = element('check', HTMLButtonElement);
+const example = element('example', HTMLButtonElement);
+const clear = element('clear', HTMLButtonElement);
+const confirm = element('confirm', HTMLDialogElement);
+const yes = element('yes', HTMLButtonElement);
 
-/** The text the findings on screen belong to. */
+const NOTE_START = 'Your notes appear here. Paste a write-up, or try the example.';
+const NOTE_EMPTY = 'There is nothing to check yet. Paste or type your write-up first, or try the example.';
+const NOTE_FOUND = 'These are suggestions. You decide what to change.';
+const NOTE_CLEAN =
+  'None of the words it knows are in your write-up. That does not mean the record is accurate, fair or complete.';
+
+/** The text the notes on screen belong to. */
 let checked = '';
 let timer: number | undefined;
+/** What to do if the person agrees to lose what they typed. */
+let agreed: (() => void) | undefined;
 
-/** The record again, with each finding underlined and numbered. */
+/** The record again, with each finding highlighted and numbered. */
 function markedCopy(text: string, diagnostics: readonly Diagnostic[]): Node[] {
   const ranges = diagnostics.map((diagnostic) => diagnostic.range);
   return segments(text, ranges).flatMap(({ text: piece, covering, ending }) => {
@@ -53,15 +69,15 @@ function markedCopy(text: string, diagnostics: readonly Diagnostic[]): Node[] {
   });
 }
 
+/** Selects the words in the box, ready to be typed over. */
 function select(index: number, { range }: Diagnostic): void {
   // Offsets are stale if the text changed during the delay.
   if (record.value !== checked) {
     update();
     return;
   }
+  record.focus({ preventScroll: true });
   record.setSelectionRange(range.offset, range.offset + range.length);
-  record.focus();
-  // Focusing alone does not always bring the box back on screen.
   record.scrollIntoView({ block: 'nearest' });
 
   // A textarea does not scroll to a selection made by script. The marked copy
@@ -75,14 +91,12 @@ function select(index: number, { range }: Diagnostic): void {
 function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   const { severity, ruleId, message, suggestion, excerpt, range } = diagnostic;
   const item = make('li', '', severity);
-  const heading = make('p', '');
-  heading.append(make('strong', severity === 'error' ? 'Error' : 'Warning'), ' ', make('code', ruleId));
-  item.append(heading, make('p', message), make('p', suggestion, 'suggestion'));
+  const instead = make('p', '', 'instead');
+  instead.append(make('strong', 'Instead: '), suggestion);
+  item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
 
-  if (range.length === 0) {
-    item.append(make('p', 'This is about the whole record.'));
-  } else {
-    const button = make('button', `Select “${excerpt}” on line ${String(range.line)}`);
+  if (range.length > 0) {
+    const button = make('button', `Go to “${excerpt.replaceAll(/\s+/g, ' ')}”`);
     button.type = 'button';
     button.addEventListener('click', () => {
       select(index, diagnostic);
@@ -92,49 +106,93 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   return item;
 }
 
+function setText(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
 function update(): void {
   window.clearTimeout(timer);
   checked = record.value;
   const blank = checked.trim() === '';
   const diagnostics = blank ? [] : lint(checked);
 
+  const line = blank ? 'Ready when you are' : summaryLine(diagnostics.length);
+  setText(summary, line);
   // A live region: writing to it only on a change keeps screen readers quiet while typing.
-  const line = blank ? 'Nothing to check yet' : summaryLine(diagnostics);
-  if (summary.textContent !== line) summary.textContent = line;
+  setText(announce, blank ? '' : line);
+  setText(note, blank ? NOTE_START : diagnostics.length === 0 ? NOTE_CLEAN : NOTE_FOUND);
 
+  looksFor.hidden = !blank;
   results.hidden = blank;
+  clear.hidden = checked === '';
   copy.replaceChildren(...markedCopy(checked, diagnostics));
   list.replaceChildren(...diagnostics.map(findingItem));
 }
 
-/** Replaces the record, asking first if that would lose something typed. */
-function replaceRecord(text: string, question: string): void {
-  const typed = record.value.trim() !== '' && record.value !== EXAMPLE;
-  if (typed && !window.confirm(question)) return;
-  record.value = text;
+/** Checks now, puts a phone's keyboard away and brings the notes to the top. */
+function showNotes(): void {
   update();
+  if (checked.trim() === '') {
+    setText(note, NOTE_EMPTY);
+    setText(announce, NOTE_EMPTY);
+  }
+  summary.focus({ preventScroll: true });
+  summary.scrollIntoView({ block: 'start' });
+}
+
+/** Does it at once, or asks first if that would lose something typed. */
+function replacing(question: string, answer: string, action: () => void): void {
+  if (record.value.trim() === '' || record.value === EXAMPLE) {
+    action();
+    return;
+  }
+  agreed = action;
+  element('question', HTMLParagraphElement).textContent = question;
+  yes.textContent = answer;
+  confirm.showModal();
 }
 
 record.addEventListener('input', () => {
   window.clearTimeout(timer);
   timer = window.setTimeout(update, DELAY_MS);
 });
-element('example', HTMLButtonElement).addEventListener('click', () => {
-  replaceRecord(EXAMPLE, 'Replace what you have typed with the example?');
+check.addEventListener('click', showNotes);
+example.addEventListener('click', () => {
+  replacing('Replace your write-up with the example?', 'Use the example', () => {
+    record.value = EXAMPLE;
+    showNotes();
+  });
 });
-element('clear', HTMLButtonElement).addEventListener('click', () => {
-  replaceRecord('', 'Clear what you have typed?');
-  record.focus();
+clear.addEventListener('click', () => {
+  replacing('Clear your write-up? You cannot get it back.', 'Clear it', () => {
+    record.value = '';
+    update();
+    record.focus();
+  });
+});
+yes.addEventListener('click', () => {
+  // Closing puts the focus back on the button that asked, so close before moving it.
+  confirm.close();
+  agreed?.();
+});
+element('no', HTMLButtonElement).addEventListener('click', () => {
+  confirm.close();
+});
+// Tapping a marked word goes to its note. Keyboard users meet the notes next, in the same order.
+copy.addEventListener('click', ({ target }) => {
+  if (!(target instanceof HTMLElement)) return;
+  const index = target.dataset['findings']?.split(' ')[0];
+  if (index !== undefined) list.children[Number(index)]?.scrollIntoView({ block: 'center' });
 });
 
-// The lists of rules come from the library, so the page cannot fall out of step with it.
-for (const rule of RULES) {
-  if (rule.defaultSetting === 'off') {
-    element('limits', HTMLUListElement).prepend(make('li', `Not switched on here: ${rule.summary}.`));
-  } else {
-    element('rules', HTMLUListElement).append(make('li', rule.summary));
-  }
+// The list of kinds comes from the library, so the page cannot fall out of step with it.
+for (const { id, defaultSetting } of RULES) {
+  if (defaultSetting === 'off') continue;
+  const item = make('li', '');
+  item.append(make('strong', KINDS[id].name), make('span', KINDS[id].about));
+  element('kinds', HTMLUListElement).append(item);
 }
 element('version', HTMLSpanElement).textContent = VERSION;
 
 update();
+for (const button of [check, example, clear]) button.disabled = false;

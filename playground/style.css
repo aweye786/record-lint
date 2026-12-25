@@ -1,35 +1,45 @@
 /*
- * A record marked up in pen: a ruled margin, red for errors and ochre for
- * warnings. Severity is also given by the underline (solid or dashed) and in
- * words. System fonts only, and nothing moves.
+ * An exercise book: a blue cover, ruled paper with a red margin, and a
+ * highlighter. Solid yellow for opinion words, dashed blue for the rest, and
+ * every mark is also numbered and named in words. System fonts only, so nothing
+ * jumps while a font loads.
  */
 :root {
   color-scheme: light dark;
-  --ground: #edf0f4;
-  --sheet: #fff;
-  --ink: #172033;
-  --muted: #485366;
-  --edge: #687385;
-  --pen: #1b49b5;
-  --error: #a8201a;
-  --warning: #7a4f00;
-  --error-wash: #fbe7e5;
-  --warning-wash: #fcefcf;
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --cover: #1f3a8a;
+  --cover-ink: #fff;
+  --paper: #fff;
+  --ink: #161a26;
+  --muted: #4c5468;
+  --edge: #717a90;
+  --line: #d3def5;
+  --margin: #e0474c;
+  --action: #1f3a8a;
+  --action-ink: #fff;
+  --opinion: #ffe45c;
+  --other: #cfe3ff;
+  --mark-line: #1f3a8a;
+  --about: #ffe45c;
+  --about-ink: #161a26;
+  --row: 1.875rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #11161e;
-    --sheet: #1a212c;
-    --ink: #e8edf4;
-    --muted: #aeb9c9;
-    --edge: #7c899e;
-    --pen: #9bb9ff;
-    --error: #ff9f97;
-    --warning: #f2c264;
-    --error-wash: #44232a;
-    --warning-wash: #3b2e10;
+    --cover: #1c2f6b;
+    --paper: #12151d;
+    --ink: #eceff6;
+    --muted: #b1b9ca;
+    --edge: #7f899f;
+    --line: #242c3f;
+    --margin: #b9494d;
+    --action: #b7c9ff;
+    --action-ink: #10183a;
+    --opinion: #5e5000;
+    --other: #1e3a66;
+    --mark-line: #b7c9ff;
+    --about: #2a2710;
+    --about-ink: #f3eed0;
   }
 }
 
@@ -37,74 +47,143 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
-  background: var(--ground);
+  margin: 0;
+  background: var(--paper);
   color: var(--ink);
   font:
-    1rem/1.55 system-ui,
+    1.0625rem/1.5 system-ui,
     sans-serif;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 h1 {
-  max-width: 24ch;
-  margin: 0 0 1rem;
-  font: 700 clamp(1.6rem, 1.1rem + 2.4vw, 2.5rem) / 1.15 var(--serif);
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  margin: 2rem 0 0.25rem;
-  font-size: 1.2rem;
+  font-size: 1.375rem;
 }
 
 h3 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: 1rem;
+  font-size: 1.0625rem;
 }
 
 p,
-ul {
-  margin: 0.5rem 0;
+ul,
+ol {
+  margin: 0.5rem 0 0;
 }
 
 a {
-  color: var(--pen);
+  color: inherit;
+  text-underline-offset: 0.2em;
 }
 
-.promise {
-  max-width: 70ch;
-  padding: 0.75rem 1rem;
-  border-left: 0.35rem solid var(--pen);
-  background: var(--sheet);
+header {
+  padding: calc(1.5rem + env(safe-area-inset-top)) 0 1.5rem;
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+
+header p {
+  max-width: 36rem;
+  font-size: 1.125rem;
 }
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: 2.5rem;
+  gap: 2rem;
+  padding: 1.25rem 0 2.5rem;
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 56rem) {
+  header {
+    padding-block: 2.75rem 2.5rem;
+  }
+
   .columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3.5rem;
     align-items: start;
+    padding-block: 2.25rem 4rem;
+  }
+
+  .sheet {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  textarea {
+    min-height: calc(12 * var(--row));
+  }
+
+  .about .wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3.5rem;
   }
 }
 
-textarea {
+#record-hint,
+#note,
+.quiet {
+  color: var(--muted);
+}
+
+/* The same ruled paper for what was typed and for the marked copy. */
+textarea,
+.copy {
   display: block;
   width: 100%;
-  padding: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  padding: var(--row) 1rem calc(var(--row) / 2) 1.75rem;
   border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--sheet);
+  border-radius: 0.5rem;
+  background:
+    linear-gradient(90deg, transparent 1.125rem, var(--margin) 1.125rem calc(1.125rem + 1px), transparent 0),
+    repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--line) 0 var(--row)) local,
+    var(--paper);
   color: var(--ink);
-  font: 1.0625rem/1.6 var(--serif);
+  font:
+    1.0625rem / var(--row) system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+textarea {
   resize: vertical;
 }
 
@@ -112,116 +191,232 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  margin-top: 0.75rem;
 }
 
 button {
-  min-height: 2.75rem;
+  min-height: 2.875rem;
   max-width: 100%;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--pen);
-  border-radius: 4px;
-  background: var(--sheet);
-  color: var(--pen);
+  border: 1.5px solid var(--action);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--action);
   font: inherit;
-  text-align: left;
+  font-weight: 600;
   overflow-wrap: anywhere;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-button:hover {
-  text-decoration: underline;
+button.main {
+  background: var(--action);
+  color: var(--action-ink);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 120ms ease-out,
+      opacity 120ms ease-out;
+  }
 }
 
 :focus-visible {
-  outline: 3px solid var(--pen);
-  outline-offset: 2px;
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
 }
 
+header :focus-visible {
+  outline-color: var(--cover-ink);
+}
+
+/* Focused by script only, to move screen readers to the notes. */
 #summary {
-  font: 700 1.5rem/1.3 var(--serif);
+  outline: none;
+  scroll-margin-top: calc(1rem + env(safe-area-inset-top));
 }
 
-/* The margin rule of an exercise book. */
-.copy {
-  padding: 0.75rem 1rem;
-  border-left: 3px double var(--error);
-  background: var(--sheet);
-  font: 1.0625rem/2 var(--serif);
-  white-space: pre-wrap;
+.results h2 {
+  font-size: 1.625rem;
+}
+
+#looks-for {
+  margin-top: 1.5rem;
+}
+
+#kinds {
+  padding: 0;
+  list-style: none;
+}
+
+#kinds li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#kinds strong,
+#kinds span {
+  display: block;
+}
+
+#kinds span {
+  color: var(--muted);
 }
 
 mark {
+  padding: 0.1em 0;
+  border-radius: 0.15em;
   color: inherit;
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
+  text-decoration: underline 2px var(--mark-line);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 mark.error {
-  background: var(--error-wash);
-  text-decoration-color: var(--error);
+  background: var(--opinion);
 }
 
 mark.warning {
-  background: var(--warning-wash);
-  text-decoration-color: var(--warning);
+  background: var(--other);
   text-decoration-style: dashed;
 }
 
 sup {
   margin: 0 0.15em;
-  font:
-    700 0.75rem/0 system-ui,
-    sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 0;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 #findings {
-  padding-left: 2rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: finding;
 }
 
 #findings li {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-left: 0.35rem solid var(--error);
-  background: var(--sheet);
+  position: relative;
+  padding: 1.25rem 0 1.25rem 2.75rem;
+  border-bottom: 1px solid var(--line);
+  counter-increment: finding;
 }
 
-#findings li.warning {
-  border-left: 0.35rem dashed var(--warning);
-}
-
-#findings li::marker {
+/* The number, on a patch of the same highlighter as the words. */
+#findings li::before {
+  content: counter(finding);
+  position: absolute;
+  top: 1.125rem;
+  left: 0;
+  min-width: 1.75rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--other);
   font-weight: 700;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+#findings li.error::before {
+  background: var(--opinion);
 }
 
 #findings p {
-  margin: 0 0 0.35rem;
+  margin-top: 0.25rem;
 }
 
-li.error strong {
-  color: var(--error);
-}
-
-li.warning strong {
-  color: var(--warning);
-}
-
-code {
-  color: var(--muted);
-}
-
-.suggestion {
-  color: var(--muted);
+#findings button {
+  margin-top: 0.75rem;
+  text-align: left;
 }
 
 .about {
-  max-width: 70ch;
+  padding: 2.25rem 0;
+  background: var(--about);
+  color: var(--about-ink);
+}
+
+.about section + section {
+  margin-top: 2rem;
+}
+
+.about p {
+  max-width: 38rem;
+}
+
+@media (min-width: 56rem) {
+  .about section + section {
+    margin-top: 0;
+  }
 }
 
 footer {
-  margin-top: 3rem;
-  color: var(--muted);
+  padding: 1.5rem 0 calc(1.5rem + env(safe-area-inset-bottom));
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+
+footer a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+footer :focus-visible {
+  outline-color: var(--cover-ink);
+}
+
+dialog {
+  width: min(24rem, calc(100% - 2.5rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog p {
+  margin: 0;
+  font-weight: 600;
+}
+
+dialog .actions {
+  margin-top: 1.25rem;
+}
+
+dialog::backdrop {
+  background: rgb(10 14 28 / 0.6);
+}
+
+/* Heard by screen readers, not seen. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (forced-colors: active) {

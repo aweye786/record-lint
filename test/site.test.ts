@@ -68,6 +68,9 @@ describe('the built playground', () => {
     const source = read(`site/playground/${path}`);
     expect(source).not.toMatch(/\b(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource|import\s*\()/);
     expect(source).not.toMatch(/\b(?:localStorage|sessionStorage|indexedDB|cookie|location|window\.open)\b/);
+    expect(source).not.toMatch(
+      /\b(?:clipboard|postMessage|new Image|Worker)\b|\.(?:src|href|action|submit)\b/,
+    );
     expect(source).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   });
 });
