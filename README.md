@@ -50,7 +50,7 @@ Needs Node 22.13 or later to build. Install from a clone:
 
 ```sh
 git clone https://github.com/aweye786/record-lint.git
-cd <its directory>
+cd record-lint
 npm install
 npm run build
 ```
