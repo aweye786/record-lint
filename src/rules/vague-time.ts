@@ -1,7 +1,7 @@
 import type { Finding, Rule } from './types.js';
 
 const HOUR_WORD = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})';
-const ORDINAL = '(?:first|second|third|fourth|fifth|sixth|last|final)';
+const ORDINAL = '(?:first|second|third|fourth|fifth|sixth|last|final|[1-8](?:st|nd|rd|th))';
 const SCHOOL_PART =
   '(?:(?:morning|afternoon|lunch)[ -]?)?(?:break|lunch|registration|assembly|tutor[ -]?time|form[ -]?time|dinner)';
 

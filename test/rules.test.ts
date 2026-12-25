@@ -169,6 +169,8 @@ describe('vague-time', () => {
     'P4',
     'lesson two',
     'the last lesson',
+    'in 3rd period',
+    '1st lesson',
     'breaktime',
     'lunch time',
     'registration',
