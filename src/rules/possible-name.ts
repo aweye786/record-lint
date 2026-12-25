@@ -18,6 +18,8 @@ const NOT_NAMES = new Set(
     'room block hall library canteen playground corridor office unit centre school academy college ' +
     'period lesson break lunch registration assembly ' +
     'mr mrs ms miss mx dr sir st saint ' +
+    'pupils students children lunchtime playtime breaktime key stage aid term team sports pastoral reception ' +
+    'one two three four five six seven eight nine ten eleven twelve ' +
     'behaviour incident record log report action note time date name'
   ).split(' '),
 );
@@ -40,9 +42,12 @@ export const possibleName: Rule = {
         // Skip the whole run, so three-part names are reported once.
         let last = index + 1;
         while (sentence[last + 1]?.joiner !== 'punctuation' && isCandidate(sentence[last + 1])) last += 1;
-        if (!TITLES.has(sentence[index - 1]?.norm ?? '')) {
+        // "Jean-Paul Smith": the words joined to the first by hyphens belong to it.
+        let start = index;
+        while (sentence[start]?.joiner === 'hyphen' && isCandidate(sentence[start - 1])) start -= 1;
+        if (!TITLES.has(sentence[start - 1]?.norm ?? '')) {
           findings.push({
-            start: first.start,
+            start: (sentence[start] as Token).start,
             end: (sentence[last] as Token).end,
             // The message deliberately does not repeat the words.
             message: 'This may be a full name.',

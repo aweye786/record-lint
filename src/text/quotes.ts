@@ -28,10 +28,11 @@ interface Mark {
   readonly ambiguous: boolean;
 }
 
-const MARK = /["“”„‟«»＂'‘’‚‛‹›＇]/g;
-const SINGLE_GLYPHS = new Set(["'", '‘', '’', '‚', '‛', '‹', '›', '＇']);
-const OPENING_GLYPHS = new Set(['“', '„', '‟', '«', '‘', '‚', '‛', '‹']);
-const CLOSING_GLYPHS = new Set(['”', '»', '’', '›']);
+/** Backticks, accents and primes are here because phones and Word produce them in place of quotation marks. */
+const MARK = /["“”„‟«»＂″〝〞'‘’‚‛‹›＇`´′]/g;
+const SINGLE_GLYPHS = new Set(["'", '‘', '’', '‚', '‛', '‹', '›', '＇', '`', '´', '′']);
+const OPENING_GLYPHS = new Set(['“', '„', '‟', '«', '‘', '‚', '‛', '‹', '〝']);
+const CLOSING_GLYPHS = new Set(['”', '»', '’', '›', '〞']);
 
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
 const WHITESPACE = /\s/u;
@@ -226,6 +227,11 @@ function isBenignApostrophe(text: string, mark: Mark): boolean {
   return mark.family === 'single' && (mark.ambiguous || /\p{N}/u.test(characterBefore(text, mark.offset)));
 }
 
+/** Whether the glyph itself does not say which way the mark faces. */
+function isPlain(text: string, mark: Mark): boolean {
+  return glyphDirection(text.charAt(mark.offset)) === 'either';
+}
+
 function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
   return marks.findLastIndex(
     (mark) => mark.family === family && (mark.direction === 'close' || mark.direction === 'either'),
@@ -302,6 +308,8 @@ function scanParagraph(
   let loose = carried.loose;
   // Index of a closing mark already used, by a quotation whose insides are still being read.
   let spent = -1;
+  // A plain double mark with no opener, as in: said" go away "and left.
+  let loneCloser = -1;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
@@ -324,6 +332,7 @@ function scanParagraph(
       // The opening mark is missing, so anything earlier may be speech.
       unmatched.push(mark.offset);
       quoted.push({ start: paragraph.start, end: mark.offset + 1 });
+      if (mark.family === 'double' && isPlain(text, mark)) loneCloser = mark.offset;
       continue;
     }
 
@@ -361,7 +370,9 @@ function scanParagraph(
       index = closer;
     } else if (!mark.elision) {
       unmatched.push(mark.offset);
-      const start = mark.direction === 'either' ? paragraph.start : mark.offset;
+      let start = mark.direction === 'either' ? paragraph.start : mark.offset;
+      // The spaces may be on the wrong side of both marks, so the words between them may be the speech.
+      if (mark.family === 'double' && loneCloser !== -1 && isPlain(text, mark)) start = loneCloser;
       quoted.push({ start, end: paragraph.end });
       return { open: mark.family === 'single', loose: null };
     }

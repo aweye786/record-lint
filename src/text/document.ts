@@ -27,7 +27,7 @@ export interface Document {
 
 export const MASK = '\u0000';
 
-const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*(?:['’][\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*)*/gu;
+const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*(?:['’`´′][\p{L}\p{N}][\p{L}\p{M}\p{N}\u00ad]*)*/gu;
 const ONE_WORD = new RegExp(`^(?:${WORD.source})$`, 'u');
 const SENTENCE_BREAK = /[\u0000.!?…;]/u;
 const HYPHEN = /^[-‐‑]$/u;
@@ -40,7 +40,10 @@ export function isWord(value: string): boolean {
 }
 
 export function normalise(word: string): string {
-  const plain = word.toLowerCase().replaceAll('’', "'").replaceAll('\u00ad', '');
+  const plain = word
+    .toLowerCase()
+    .replaceAll(/[’ʼ`´′]/gu, "'")
+    .replaceAll('\u00ad', '');
   // An accented letter may be one code point or two, and they must match. Only a
   // word with a combining mark needs composing, and composing every word is slow.
   return COMBINING.test(plain) ? plain.normalize('NFC') : plain;
