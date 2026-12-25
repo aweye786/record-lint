@@ -48,7 +48,8 @@ examples/record.txt:1:82: error judgement-word: "stormed out" colours the action
 
 ## Install
 
-Needs Node 22.13 or later to build. Install from a clone:
+Running it needs Node 22 or later. There is no published package, so it is built from a clone, and
+installing the development tools needs Node 22.13 or later.
 
 ```sh
 git clone https://github.com/aweye786/record-lint.git
@@ -154,7 +155,7 @@ start-up. Run `npm run bench` to measure your own.
 
 ## Development
 
-Needs Node 22.13 or later.
+Installing the development tools needs Node 22.13 or later.
 
 ```sh
 npm ci

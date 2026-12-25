@@ -55,6 +55,13 @@ describe('README', () => {
     expect(readme).toContain(`\`\`\`text\n$ node dist/cli/bin.js examples/record.txt\n${out}\`\`\``);
   });
 
+  it('states the Node versions for running and for developing', () => {
+    const { engines } = JSON.parse(read('package.json')) as { engines: { node: string } };
+    const minimum = engines.node.replace('>=', '');
+    expect(readme).toContain(`Running it needs Node ${minimum} or later.`);
+    expect(readme).toContain('Installing the development tools needs Node 22.13 or later.');
+  });
+
   it('lists every rule with its default', () => {
     // Prettier pads table cells, so compare without the padding.
     const rows = readme.replaceAll(/ +/g, ' ');
