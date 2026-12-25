@@ -156,6 +156,12 @@ describe('unmatched marks', () => {
     expect(scanQuotes(text).unmatched).toHaveLength(1);
   });
 
+  it('still reads the marks after a double quotation that single marks cut into', () => {
+    // The last mark has no opening one, so everything before it may be speech.
+    const text = "you '“' ’";
+    expect(masked(text)).toBe('#'.repeat(text.length));
+  });
+
   it('reports both halves of speech that runs over a paragraph break', () => {
     expect(scanQuotes("He shouted 'go.\n\nRude kids' and left.").unmatched).toHaveLength(2);
   });

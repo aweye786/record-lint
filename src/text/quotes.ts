@@ -208,22 +208,6 @@ function findElisionCloser(
 }
 
 /**
- * A double quotation that opens between two single marks and does not close
- * between them is still speech, however the single marks pair. Returns the index
- * of its opening mark, or -1.
- */
-function doubleCutBy(marks: readonly Mark[], from: number, closer: number, lastDouble: number): number {
-  for (let index = from + 1; index < closer; index += 1) {
-    const mark = marks[index] as Mark;
-    if (mark.family !== 'double' || mark.direction === 'close') continue;
-    const end = index < lastDouble ? findCloser(marks, index, 'double') : -1;
-    if (end === -1 || end > closer) return index;
-    index = end;
-  }
-  return -1;
-}
-
-/**
  * The quotation as one that might run on, if its closing mark might have been a
  * dropped letter, as in wi' you: a letter before it and more words straight
  * after. After punctuation (rude.') there is no letter to have dropped.
@@ -260,6 +244,39 @@ interface Carried {
 }
 
 const NOTHING_CARRIED: Carried = { open: false, loose: null };
+
+/**
+ * A double quotation that opens between two single marks and does not close
+ * between them is still speech, however the single marks pair. Quotes the first
+ * such quotation. This only adds to what is quoted: the single marks are read on
+ * as if it were not there, so no mark loses the protection it would give.
+ */
+function quoteCutDouble(
+  marks: readonly Mark[],
+  from: number,
+  closer: number,
+  lastDouble: number,
+  paragraph: Span,
+  quoted: Span[],
+  unmatched: number[],
+): void {
+  for (let index = from + 1; index < closer; index += 1) {
+    const mark = marks[index] as Mark;
+    if (mark.family !== 'double' || mark.direction === 'close') continue;
+    const end = index < lastDouble ? findCloser(marks, index, 'double') : -1;
+    if (end === -1) {
+      unmatched.push(mark.offset);
+      const start = mark.direction === 'either' ? paragraph.start : mark.offset;
+      quoted.push({ start, end: paragraph.end });
+      return;
+    }
+    if (end > closer) {
+      quoted.push({ start: mark.offset, end: (marks[end] as Mark).offset + 1 });
+      return;
+    }
+    index = end;
+  }
+}
 
 function scanParagraph(
   text: string,
@@ -328,10 +345,11 @@ function scanParagraph(
     if (closer !== -1) {
       const end = (marks[closer] as Mark).offset;
       quoted.push({ start: mark.offset, end: end + 1 });
-      if (mark.family === 'single') loose = looseQuotation(text, mark.offset, end);
-      const cut = mark.family === 'single' ? doubleCutBy(marks, index, closer, lastCloser.double) : -1;
-      // Read on from the double quotation that was cut, so that all of it is quoted.
-      index = cut === -1 ? closer : cut - 1;
+      if (mark.family === 'single') {
+        loose = looseQuotation(text, mark.offset, end);
+        quoteCutDouble(marks, index, closer, lastCloser.double, paragraph, quoted, unmatched);
+      }
+      index = closer;
     } else if (!mark.elision) {
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;
