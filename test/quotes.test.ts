@@ -38,6 +38,10 @@ const SPEECH_ONLY: readonly [string, string][] = [
   ['leading elision', "Pupil A said 'cause you're rude' to me."],
   ['elision in the middle', "Pupil A said 'give 'em back, rude boy' to me."],
   ['curly elision', 'Pupil A said ‘give ’em back, rude boy’ to me.'],
+  ['leading elision, ending in s', "Pupil A said 'cause you're a rude lass' to me."],
+  ['leading filler, ending in Miss', "Pupil A said 'er, you are rude, Miss' and left."],
+  ['leading elision, ending in in', "Pupil A said 'til you stop being rude again' to me."],
+  ['elision and double quotes inside', `Pupil A said 'cause you're a "rude" rude lass' to me.`],
   ['closing after a full stop', "Pupil A said 'You are rude.' and left."],
   ['full stop outside', "Pupil A said 'you are rude'."],
   ['double inside single', 'Pupil A said \'she called me "rude" again\' to me.'],
@@ -76,6 +80,10 @@ describe("the writer's words around speech are checked", () => {
     ['after a possessive', "Pupil A took the boys' bags and was rude."],
     ['after a contraction', "Pupil A didn't sit and was rude."],
     ['after a leading elision', "Pupil A said give 'em here and was rude."],
+    [
+      'after an elision, before a possessive in speech',
+      `Pupil A took 'em, was rude and said "the boys' bags".`,
+    ],
     ['after an elision, before speech', "Pupil A took 'em, was rude and said 'no'."],
     ['after quoted speech with inner quotes', 'Pupil A said "he said "no" to me" and was rude.'],
     ['in the next paragraph', 'Pupil A said "go away\n\nPupil A was rude.'],
@@ -124,6 +132,10 @@ describe('known limits of the scanner', () => {
   it('over-quotes: a later plural possessive extends speech ending in s', () => {
     // "yes'" could be a possessive, so the later "boys'" wins and "rude" is missed.
     expect(flagged(`${AT}he said 'yes' and was rude to the boys' friends.`, 'judgement-word')).toEqual([]);
+  });
+
+  it('over-quotes: a shortening can be closed by a later plural possessive', () => {
+    expect(flagged(`${AT}he gave 'em back, was rude and took the boys' bags.`, 'judgement-word')).toEqual([]);
   });
 
   it('under-quotes: an opening mark glued to a word, with a closer after s', () => {

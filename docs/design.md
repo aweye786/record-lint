@@ -55,12 +55,12 @@ paired by family (single or double), not by glyph, because word processors and p
 
 **Apostrophes** are the hard part, because `'` and `’` are both apostrophes and closing quotes.
 
-| Case                                                              | Example                 | Treatment                                                                       |
-| ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
-| Between two letters                                               | `didn't`                | Apostrophe.                                                                     |
-| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if it has a clear closing mark before any other quote could start. |
-| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred.      |
-| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                     |
+| Case                                                              | Example                 | Treatment                                                                    |
+| ----------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
+| Between two letters                                               | `didn't`                | Apostrophe.                                                                  |
+| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it before any other quote could start. |
+| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred.   |
+| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                  |
 
 **Nesting** within one family is counted. If the nesting never balances, and no mark after a word such as
 `boys'` could be the end, the outer mark is treated as unmatched rather than guessed at. Quotes of the

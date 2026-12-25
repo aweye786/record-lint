@@ -155,17 +155,30 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
 }
 
 /**
- * For a leading elision: a clear closer before any other quote could start, or -1.
- * `stop` is the index at which the search ended.
+ * For a leading elision, looks for a closer before any other quote could start:
+ * the first clear one as `clear`, and the last that could be an apostrophe as
+ * `ambiguous`. Either is -1 if not found. `stop` is where the search ended.
  */
-function findElisionCloser(marks: readonly Mark[], from: number): { closer: number; stop: number } {
+function findElisionCloser(
+  marks: readonly Mark[],
+  from: number,
+): { clear: number; ambiguous: number; stop: number } {
+  let ambiguous = -1;
+  let crossing = 0;
   for (let index = from + 1; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
-    if (mark.family !== 'single' || mark.direction === 'apostrophe' || mark.elision) continue;
-    if (mark.direction === 'open') return { closer: -1, stop: index };
-    if (!mark.ambiguous) return { closer: index, stop: index };
+    if (mark.direction === 'apostrophe') continue;
+    if (mark.family !== 'single') {
+      if (mark.direction === 'open') crossing += 1;
+      else if (crossing > 0) crossing -= 1;
+    } else if (!mark.elision) {
+      if (mark.direction === 'open') return { clear: -1, ambiguous, stop: index };
+      if (!mark.ambiguous) return { clear: index, ambiguous, stop: index };
+      // A possessive inside a double quotation does not close anything out here.
+      if (crossing === 0) ambiguous = index;
+    }
   }
-  return { closer: -1, stop: marks.length };
+  return { clear: -1, ambiguous, stop: marks.length };
 }
 
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
@@ -187,9 +200,9 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
     double: lastPossibleCloser(marks, 'double'),
   };
 
-  // Elisions before this index have nothing to close them. Remembering it stops a
-  // run of them from searching the same marks again and again.
-  let hopelessElisionsBefore = 0;
+  // Elisions before this index are inside speech already found, or have nothing to
+  // close them. This stops a run of them searching the same marks again and again.
+  let settledElisionsBefore = 0;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
@@ -207,10 +220,17 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
     let closer = -1;
     if (searchable && !mark.elision) {
       closer = findCloser(marks, index, mark.family);
-    } else if (searchable && index >= hopelessElisionsBefore) {
-      const search = findElisionCloser(marks, index);
-      closer = search.closer;
-      if (closer === -1) hopelessElisionsBefore = search.stop;
+    } else if (searchable && index >= settledElisionsBefore) {
+      const { clear, ambiguous, stop } = findElisionCloser(marks, index);
+      closer = clear;
+      if (clear === -1 && ambiguous === -1) {
+        settledElisionsBefore = stop;
+      } else if (clear === -1) {
+        // "'cause you're a rude lass'": treat it as speech, but keep reading the marks
+        // inside, so that a double quotation there is not cut in half.
+        quoted.push({ start: mark.offset, end: (marks[ambiguous] as Mark).offset + 1 });
+        settledElisionsBefore = ambiguous;
+      }
     }
 
     if (closer !== -1) {
