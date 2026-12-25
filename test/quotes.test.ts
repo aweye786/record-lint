@@ -162,6 +162,12 @@ describe('unmatched marks', () => {
     expect(masked(text)).toBe('#'.repeat(text.length));
   });
 
+  it('still reads the marks between a shortening and a closer past an inner quotation', () => {
+    // The last opening mark has no partner, so the rest of the paragraph may be speech.
+    const text = "'cause ‘'''cause";
+    expect(masked(text)).toBe('#'.repeat(text.length));
+  });
+
   it('reports both halves of speech that runs over a paragraph break', () => {
     expect(scanQuotes("He shouted 'go.\n\nRude kids' and left.").unmatched).toHaveLength(2);
   });

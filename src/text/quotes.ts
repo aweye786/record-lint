@@ -173,12 +173,13 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
  * clear one. Otherwise an apostrophe inside it (nothin') could pass for its end,
  * and its real closing mark for the end of the outer one. `stop` is how far the
  * answer holds: an elision before it that is not already in speech would find the
- * same.
+ * same. `stepped` says that a quotation inside was passed on the way.
  */
 function findElisionCloser(
   marks: readonly Mark[],
   from: number,
-): { clear: number; ambiguous: number; stop: number } {
+): { clear: number; ambiguous: number; stop: number; stepped: boolean } {
+  let stepped = false;
   let ambiguous = -1;
   let crossing = 0;
   /** Index of the opening mark of a quotation inside this one, or -1. */
@@ -192,19 +193,20 @@ function findElisionCloser(
     } else if (mark.elision) {
       continue;
     } else if (mark.direction === 'open') {
-      if (inner !== -1) return { clear: -1, ambiguous, stop: inner };
+      if (inner !== -1) return { clear: -1, ambiguous, stop: inner, stepped };
       inner = index;
     } else if (inner !== -1) {
-      if (mark.ambiguous) return { clear: -1, ambiguous, stop: inner };
+      if (mark.ambiguous) return { clear: -1, ambiguous, stop: inner, stepped };
       inner = -1;
+      stepped = true;
     } else if (!mark.ambiguous) {
-      return { clear: index, ambiguous, stop: index };
+      return { clear: index, ambiguous, stop: index, stepped };
     } else if (crossing === 0) {
       // A possessive inside a double quotation does not close anything out here.
       ambiguous = index;
     }
   }
-  return { clear: -1, ambiguous, stop: marks.length };
+  return { clear: -1, ambiguous, stop: marks.length, stepped };
 }
 
 /**
@@ -298,10 +300,12 @@ function scanParagraph(
   // The last single quotation that might run on. One from the paragraph before is
   // forgotten once this paragraph has a single quotation of its own.
   let loose = carried.loose;
+  // Index of a closing mark already used, by a quotation whose insides are still being read.
+  let spent = -1;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
-    if (mark.direction === 'apostrophe') continue;
+    if (mark.direction === 'apostrophe' || index === spent) continue;
 
     if (mark.direction === 'close') {
       if (!carried.open && isBenignApostrophe(text, mark)) {
@@ -328,17 +332,22 @@ function scanParagraph(
     if (searchable && !mark.elision) {
       closer = findCloser(marks, index, mark.family);
     } else if (searchable && index >= settledElisionsBefore) {
-      const { clear, ambiguous, stop } = findElisionCloser(marks, index);
-      closer = clear;
-      if (clear === -1 && ambiguous === -1) {
+      const { clear, ambiguous, stop, stepped } = findElisionCloser(marks, index);
+      const last = clear === -1 ? ambiguous : clear;
+      if (last === -1) {
         settledElisionsBefore = stop;
-      } else if (clear === -1) {
-        // "'cause you're a rude lass'": treat it as speech, but keep reading the marks
-        // inside, so that a double quotation there is not cut in half.
-        const end = (marks[ambiguous] as Mark).offset;
+      } else if (clear !== -1 && !stepped) {
+        closer = clear;
+      } else {
+        // "'cause you're a rude lass'", or a closer past an inner quotation: treat
+        // it as speech, but keep reading the marks inside, so that nothing there
+        // loses the protection it would give by itself.
+        const end = (marks[last] as Mark).offset;
         quoted.push({ start: mark.offset, end: end + 1 });
         loose = looseQuotation(text, mark.offset, end);
-        settledElisionsBefore = ambiguous;
+        settledElisionsBefore = last;
+        // A mark facing neither way could also open speech, so it is still read.
+        spent = clear !== -1 && (marks[clear] as Mark).direction === 'close' ? clear : -1;
       }
     }
 
