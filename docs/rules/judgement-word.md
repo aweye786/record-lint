@@ -39,6 +39,9 @@ Pupil A said "you're rude" to Pupil B.
 He kicked off his shoes.
 She was not rude.
 He did not do it on purpose.
+Pupil A was not loud or rude.
+Nobody was rude.
+None of the pupils were aggressive.
 Pupil B left the room and the door banged.
 Pupil A was prudent with the glue.
 ```
@@ -49,8 +52,9 @@ Pupil A was prudent with the glue.
 - A space and a hyphen are the same, so "attention seeking" and "attention-seeking" both match.
 - The longest entry wins, so "passive aggressive" is reported once.
 - A phrase may wrap onto the next line, but does not match across a comma or a full stop.
-- A match directly negated ("was not rude", "wasn't being aggressive", "without being rude") is not
-  reported. "Not only rude" is.
+- A negated match is not reported: "was not rude", "wasn't being aggressive", "without being rude",
+  "not loud or rude", "nobody was rude", "none of them were violent". "Not only rude" is reported.
+- Negation does not cross a comma, so "not loud, rude or aggressive" is still reported.
 - A few phrases are skipped when the next word shows a literal meaning: "kicked off his shoes".
 
 The list cannot know context. A policy titled "Aggression and violence" will be flagged.

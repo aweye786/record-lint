@@ -303,3 +303,53 @@ describe('possible-name', () => {
     expect(`${diagnostic?.message ?? ''} ${diagnostic?.suggestion ?? ''}`).not.toMatch(/Jordan|Smith/);
   });
 });
+
+describe('judgement-word after a negative subject', () => {
+  it.each([
+    'Nobody was rude.',
+    'No one was rude.',
+    'No-one had been aggressive.',
+    'No pupil was disrespectful.',
+    'No other child was being rude.',
+    'None of the pupils were violent.',
+    'None of them have been rude.',
+    'Neither boy was aggressive.',
+  ])('does not flag: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it.each([
+    'Nobody knows why he was rude.',
+    'Nobody but Pupil A was rude.',
+    'No, he was rude.',
+    'He said no and was rude.',
+    'No pupil moved, Pupil A was rude.',
+    'Not one person doubts he was rude.',
+  ])('still flags: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+});
+
+describe('judgement-word negation across "or"', () => {
+  it.each([
+    'Pupil A was not loud or rude.',
+    'He did not shout or behave rudely.',
+    'He did not swear at staff or act in a rude way.',
+    'There was no shouting or rude language.',
+    'She left without slamming the door or being rude.',
+    'He was not loud or silly or rude.',
+  ])('does not flag: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+  });
+
+  it.each([
+    'He did not sit down and was rude.',
+    'He did not sit down or he was rude.',
+    'He was not only loud or rude.',
+    'He did not answer, or was rude.',
+    'He could stay or be rude.',
+    'He did not want to sit at the front table or look rude.',
+  ])('still flags: %s', (text) => {
+    expect(flagged(AT + text, 'judgement-word')).toHaveLength(1);
+  });
+});

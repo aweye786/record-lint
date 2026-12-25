@@ -136,8 +136,11 @@ followed by a combining accent is two. Some editors count columns differently.
 
 ## Rule notes
 
-- **Negation** (`judgement-word`): a match is dropped when a negator precedes it, allowing a few words in
-  between ("was not being at all rude"), up to six words back. There is no attempt at scope beyond that.
+- **Negation** (`judgement-word`): three forms are read, and no other. A negator just before the word,
+  allowing a few words in between ("was not being at all rude"), up to six words back. A negator carried
+  across "or" from no more than three words before it ("did not swear at staff or act in a rude way");
+  a new subject or a verb such as "was" ends its reach. A negative subject before the verb: "nobody",
+  "no one", "no pupil", "none of them" and similar. Punctuation ends every one of these.
 - **Subjects** (`mind-reading`, `absolute-language`): there is no parser. A pupil is a third-person
   pronoun, "Pupil A" and similar, "the boy" and similar, or initials. This is why both rules are
   warnings.
@@ -166,8 +169,8 @@ Each of these is reported although it arguably should not be.
 | `Staff asked whether the damage was deliberate.`          | judgement-word    | A question, not a claim.                         |
 | `Pupil A knew the answer to question 3.`                  | mind-reading      | "Knew" about something that was observed.        |
 | `The register shows they have never been late.`           | absolute-language | A counted, factual "never".                      |
-| `Nobody was rude.`                                        | judgement-word    | "Was" between the negator and the word.          |
-| `Pupil A was not loud or rude.`                           | judgement-word    | A negator is not carried across "or".            |
+| `Pupil A was not loud, rude or aggressive.`               | judgement-word    | A comma ends the reach of "not".                 |
+| `Neither Pupil A nor Pupil B was rude.`                   | judgement-word    | A negative subject with names is not read.       |
 | `At half ten Pupil A left.`                               | vague-time        | Only some ways of writing a time are read.       |
 | `At twenty past nine Pupil A left.`                       | vague-time        | The same.                                        |
 
@@ -181,6 +184,7 @@ Each of these is reported although it arguably should not be.
 | `Pupil A said 'yes' and was rude to the boys' friends.` | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
 | `Pupil A gave 'em back, was rude and took boys' bags.`  | `'em` could open a quote, and `boys'` could close it.                 |
 | `Pupil A said 'no', was rude. It was the boys'.`        | Nothing follows `boys'`, so it is read as the end of the speech.      |
+| `Pupil A did not sit down or rudely walked off.`        | "Not" is carried across "or", though the second half happened.        |
 | `Pupil A scored 2.15 metres.`                           | Read as a time, which silences vague-time.                            |
 | `Pupil A kicked off the whole lesson.`                  | \"The\" after \"kicked off\" is taken to mean a literal use.          |
 
