@@ -47,6 +47,25 @@ const CONTRACTIONS = ["you're", "don't", "can't", 'isn’t', "it's", "I'm"];
 /** Dropped letters the scanner has in a table, and ones it may not. */
 const KNOWN_DROPS = ["nothin'", "bein'", "o'", "an'", '’em', "'cause"];
 const OTHER_DROPS = ["wi'", "gi'", "ha'", "fo'", "de'", "mo'", "jus'", "mus'", "ol'", "kep'"];
+/** Writer's possessives with nothing owned straight after them, the awkward kind. */
+const AWKWARD = [
+  " He waited by the boys' and girls' toilets.",
+  " The coat was the boys'.",
+  " The idea was the girls', not Pupil A's.",
+  " He took the pupils' bags.",
+];
+/** What the writer puts straight after speech. */
+const AFTER = [
+  ' and left.',
+  '.',
+  ', then left.',
+  ' to me.',
+  ' before leaving.',
+  ' loudly.',
+  ' again.',
+  ' Staff stepped in.',
+  ' as they left.',
+];
 const SHORT_SPEECH = ['no', 'yes', 'stop', 'shut up', 'go away', 'whatever', 'this', 'fine', 'what'];
 
 function some(r, pool, min, max) {
@@ -96,13 +115,13 @@ const SCENARIOS = {
       b.say(open + words + r.pick(['', '', '.', ',', '!']) + close);
       comment(r, b);
     }
-    if (r.chance(0.5)) b.write(` He took the ${r.pick(POSSESSIVES)} bags.`);
+    if (r.chance(0.5)) b.write(r.pick(AWKWARD));
   },
   'dropped letters in the table'(r, b) {
     const [open, close] = r.pick(SINGLE);
     b.write('Pupil A said ');
     b.say(`${open}${utterance(r, KNOWN_DROPS)} ${r.pick(KNOWN_DROPS)} ${utterance(r)}${close}`);
-    b.write(' and left.');
+    b.write(r.pick(AFTER));
     comment(r, b);
   },
   'other dropped letters'(r, b) {
@@ -110,7 +129,7 @@ const SCENARIOS = {
     b.write('Pupil A said ');
     const drop = r.pick(OTHER_DROPS).replace("'", close);
     b.say(`${open}${some(r, PLAIN, 0, 3)} ${drop} ${utterance(r)}${close}`);
-    b.write(' and left.');
+    b.write(r.pick(AFTER));
     comment(r, b);
   },
   'two paragraphs'(r, b) {
@@ -118,7 +137,7 @@ const SCENARIOS = {
     b.write('Pupil A shouted ');
     const middle = r.chance(0.5) ? ` ${r.pick(POSSESSIVES)} ${r.pick(PLAIN)}` : '';
     b.say(`${open}${utterance(r)}${middle}.\n\n${utterance(r)}${close}`);
-    b.write(' and left.');
+    b.write(r.pick(AFTER));
     comment(r, b);
   },
   'speech quoting speech after a shortening'(r, b) {
@@ -129,7 +148,7 @@ const SCENARIOS = {
     const before = r.chance(0.5) ? `are ${SPOKEN} and ` : '';
     const start = r.pick(['’cause', "'til", "'cos", "'er,"]);
     b.say(`${open}${start.slice(1)} you ${before}said ${inner} ${utterance(r, CONTRACTIONS)}${close}`);
-    b.write(' and left.');
+    b.write(r.pick(AFTER));
     comment(r, b);
   },
   'stray mark before a double quotation'(r, b) {
@@ -138,7 +157,7 @@ const SCENARIOS = {
     b.write('Pupil A said ');
     const gap = r.chance(0.5) ? '.\n\n' : ', ';
     b.say(`${open}the ${r.pick(POSSESSIVES)} bags ${utterance(r)}${gap}${utterance(r)}${close}`);
-    b.write(' and left.');
+    b.write(r.pick(AFTER));
     comment(r, b);
   },
   'double quotes only'(r, b) {
