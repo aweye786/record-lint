@@ -15,6 +15,8 @@ leaves the text alone and says so. Without this finding, part of a record would 
 - An unmatched opening mark protects the rest of its paragraph.
 - An unmatched closing mark protects the paragraph up to it.
 - A mark that could face either way protects the whole paragraph.
+- A single mark that shows a quotation from the paragraph before ran on into this one is reported too, as
+  in `'the boys' ball.` followed, after a blank line, by `rude kids' and left`.
 
 ## Flagged
 

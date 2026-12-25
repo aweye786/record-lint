@@ -67,7 +67,9 @@ like the end of the speech, and the one after `kids` like a possessive. Two fact
 a letter before it and more words straight after may stand for a dropped letter. A mark followed by
 punctuation, the end of the paragraph or a word such as `and` has nothing to possess. Where both hold, the
 quotation runs on to the second mark. `'no' and was rude to the boys' friends` is left alone, because
-`friends` can be possessed.
+`friends` can be possessed. The second mark may be in the next paragraph, which covers speech such as
+`'the boys' ball.` followed by `rude kids' and left`; that case is also reported as `unmatched-quote`,
+so that a whole paragraph is not skipped in silence.
 
 **Double quotations are not cut.** Single marks are the less reliable of the two. If a pair of them ends
 part way through a double quotation, or before a double quotation that runs on into another paragraph, the
@@ -80,7 +82,7 @@ other family inside a quotation are masked with the rest of it.
 **Unmatched marks** protect the side of the paragraph they face, or all of it if they face neither way,
 and raise `unmatched-quote` so that the skipped text is not silent.
 
-**Paragraphs** bound every search. A missing mark can hide one paragraph at most. Speech that runs across
+**Paragraphs** bound every search. A missing or misread mark reaches into the next paragraph at most. Speech that runs across
 two paragraphs is still covered, because each half has an unmatched mark facing the other. For single
 marks this needs one more step: after a paragraph that leaves a single quotation open, a mark that would
 otherwise pass for an apostrophe (`kids'`, `9'`) is read as the closing mark in the next paragraph.
@@ -162,8 +164,9 @@ These are the cases found where the scanner checks text that is speech. They are
   (`he said'very rude kids'`).
 - A letter dropped from a word that is not in the apostrophe table, where the speech ends like a
   possessive and more words follow that a possessive could own (`'wi' you, rude kids' loudly`).
-- Speech over two paragraphs in single marks, where the first paragraph holds a word such as `boys'`
-  (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
+- Speech over two paragraphs in single marks, where the last `word'` in the first paragraph is followed by
+  punctuation or ends it (`'give me the boys'.` then, after a blank line, `rude kids'`), or where the mark
+  closing the second paragraph could be a possessive of what follows.
 - Speech that opens with a shortening and holds a quotation that could end in more than one place, such
   as a quoted word ending in `s` (`'cause you said 'yes' you're rude to us'`), or holds a quotation inside
   a quotation. The words before the inner quotation are checked.

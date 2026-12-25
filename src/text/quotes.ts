@@ -224,15 +224,15 @@ function doubleCutBy(marks: readonly Mark[], from: number, closer: number, lastD
 }
 
 /**
- * Whether a mark that closed a quotation might have been a dropped letter, as in
- * wi' you: a letter before it and more words straight after. After punctuation
- * (rude.') there is no letter to have dropped.
+ * The quotation as one that might run on, if its closing mark might have been a
+ * dropped letter, as in wi' you: a letter before it and more words straight
+ * after. After punctuation (rude.') there is no letter to have dropped.
  */
-function mightBeDroppedLetter(text: string, offset: number): boolean {
-  return (
-    WORD_CHARACTER.test(characterBefore(text, offset)) &&
-    WORD_FOLLOWS.test(text.slice(offset + 1, offset + LOOK_AHEAD))
-  );
+function looseQuotation(text: string, opener: number, closer: number): Loose | null {
+  const dropped =
+    WORD_CHARACTER.test(characterBefore(text, closer)) &&
+    WORD_FOLLOWS.test(text.slice(closer + 1, closer + LOOK_AHEAD));
+  return dropped ? { opener, closer } : null;
 }
 
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
@@ -246,17 +246,28 @@ function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
   );
 }
 
-/**
- * Returns whether a single quotation was left open. `continued` says that the
- * paragraph before did so, which makes a trailing apostrophe a likely closer.
- */
+/** A single quotation whose closing mark might only have been a dropped letter. */
+interface Loose {
+  readonly opener: number;
+  readonly closer: number;
+}
+
+/** What one paragraph leaves for the next. */
+interface Carried {
+  /** A single quotation was left open, which makes a trailing apostrophe a likely closer. */
+  readonly open: boolean;
+  readonly loose: Loose | null;
+}
+
+const NOTHING_CARRIED: Carried = { open: false, loose: null };
+
 function scanParagraph(
   text: string,
   paragraph: Span,
-  continued: boolean,
+  carried: Carried,
   quoted: Span[],
   unmatched: number[],
-): boolean {
+): Carried {
   const marks = marksIn(text, paragraph);
   // Precomputed so that many unmatched openers cannot cause a quadratic search.
   const lastCloser = {
@@ -267,21 +278,25 @@ function scanParagraph(
   // Elisions before this index are inside speech already found, or have nothing to
   // close them. This stops a run of them searching the same marks again and again.
   let settledElisionsBefore = 0;
-  /** Offset of the last closing mark of a single quotation that might not be one, or -1. */
-  let loose = -1;
+  // The last single quotation that might run on. One from the paragraph before is
+  // forgotten once this paragraph has a single quotation of its own.
+  let loose = carried.loose;
 
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
 
     if (mark.direction === 'close') {
-      if (!continued && isBenignApostrophe(text, mark)) {
+      if (!carried.open && isBenignApostrophe(text, mark)) {
         const after = text.slice(mark.offset + 1, Math.min(mark.offset + LOOK_AHEAD, paragraph.end));
-        if (loose !== -1 && mark.family === 'single' && NOTHING_POSSESSED.test(after)) {
+        const reopens = loose !== null && mark.offset > loose.closer && NOTHING_POSSESSED.test(after);
+        if (loose !== null && reopens && mark.family === 'single') {
           // "wi' you, rude kids' and left": this is no possessive, so it is the
           // real end of the speech, and the earlier mark was a dropped letter.
-          quoted.push({ start: loose, end: mark.offset + 1 });
-          loose = -1;
+          quoted.push({ start: loose.closer, end: mark.offset + 1 });
+          // Skipping text in another paragraph on this evidence should not be silent.
+          if (loose.closer < paragraph.start) unmatched.push(mark.offset);
+          loose = null;
         }
         continue;
       }
@@ -303,7 +318,9 @@ function scanParagraph(
       } else if (clear === -1) {
         // "'cause you're a rude lass'": treat it as speech, but keep reading the marks
         // inside, so that a double quotation there is not cut in half.
-        quoted.push({ start: mark.offset, end: (marks[ambiguous] as Mark).offset + 1 });
+        const end = (marks[ambiguous] as Mark).offset;
+        quoted.push({ start: mark.offset, end: end + 1 });
+        loose = looseQuotation(text, mark.offset, end);
         settledElisionsBefore = ambiguous;
       }
     }
@@ -311,7 +328,7 @@ function scanParagraph(
     if (closer !== -1) {
       const end = (marks[closer] as Mark).offset;
       quoted.push({ start: mark.offset, end: end + 1 });
-      if (mark.family === 'single') loose = mightBeDroppedLetter(text, end) ? end : -1;
+      if (mark.family === 'single') loose = looseQuotation(text, mark.offset, end);
       const cut = mark.family === 'single' ? doubleCutBy(marks, index, closer, lastCloser.double) : -1;
       // Read on from the double quotation that was cut, so that all of it is quoted.
       index = cut === -1 ? closer : cut - 1;
@@ -319,10 +336,11 @@ function scanParagraph(
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;
       quoted.push({ start, end: paragraph.end });
-      return mark.family === 'single';
+      return { open: mark.family === 'single', loose: null };
     }
   }
-  return false;
+  // Only as far as the next paragraph, never further.
+  return { open: false, loose: loose !== null && loose.opener >= paragraph.start ? loose : null };
 }
 
 function merge(spans: Span[]): Span[] {
@@ -342,9 +360,9 @@ function merge(spans: Span[]): Span[] {
 export function scanQuotes(text: string): QuoteScan {
   const quoted: Span[] = [];
   const unmatched: number[] = [];
-  let continued = false;
+  let carried = NOTHING_CARRIED;
   for (const paragraph of paragraphs(text)) {
-    continued = scanParagraph(text, paragraph, continued, quoted, unmatched);
+    carried = scanParagraph(text, paragraph, carried, quoted, unmatched);
   }
   return { quoted: merge(quoted), unmatched };
 }

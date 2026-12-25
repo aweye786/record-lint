@@ -64,6 +64,14 @@ const SPEECH_ONLY: readonly [string, string][] = [
     'Pupil A shouted ‘go away.\n\nYou are rude again’ and left.',
   ],
   ['two paragraphs, single, ending in a digit', "Pupil A shouted 'go away.\n\nYou rude year 9' and left."],
+  [
+    'two paragraphs, a possessive in the first',
+    "Pupil A shouted 'the boys' ball.\n\nYou rude kids' and left.",
+  ],
+  [
+    'two paragraphs, a possessive in the first, after a shortening',
+    "Pupil A shouted 'cause the boys' ball went.\n\nYou rude kids'.",
+  ],
   ['speech with no opening mark', 'you are rude" said Pupil A.'],
   ['speech with no closing mark', 'Pupil A said "you are rude'],
   ['opening glued to a word', "Pupil A said'you are rude' to me."],
@@ -152,6 +160,23 @@ describe('unmatched marks', () => {
     expect(scanQuotes("He shouted 'go.\n\nRude kids' and left.").unmatched).toHaveLength(2);
   });
 
+  it('says so where only the second paragraph shows that speech ran on', () => {
+    const text = "He shouted 'the boys' ball.\n\nRude kids' and left.";
+    expect(scanQuotes(text).unmatched).toEqual([text.indexOf("' and")]);
+  });
+
+  it.each([
+    [
+      'a possessive with something to possess',
+      "He said 'no' to me.\n\nPupil A was rude to the boys' friends.",
+    ],
+    ['a full stop inside the quotation', "He said 'no.' Then left.\n\nPupil A was rude. It was the boys'."],
+    ['a paragraph in between', "He said 'no' to me.\n\nFine.\n\nPupil A was rude. It was the boys'."],
+    ['a quotation of its own first', "He said 'no' to me.\n\nPupil A was rude, said 'no.' Not the boys'."],
+  ])('does not carry a quotation into the next paragraph past %s', (_, text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
   it('reads a possessive as before once the next paragraph has passed', () => {
     const text = "He said 'go\n\nFine.\n\nPupil A was rude by the boys' bags.";
     expect(flagged(text, 'judgement-word')).toEqual(['rude']);
@@ -199,8 +224,19 @@ describe('known limits of the scanner', () => {
     expect(flagged(AT + text, 'judgement-word')).toEqual([]);
   });
 
+  it('over-quotes: a bare possessive in the next paragraph can reopen a quotation', () => {
+    const text = "he said 'no' and was rude.\n\nIt was the boys'.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual([]);
+    expect(flagged(AT + text, 'unmatched-quote')).toHaveLength(1);
+  });
+
   it('under-quotes: a dropped letter, where a noun could follow the last mark', () => {
     const text = "he said 'wi' you, rude kids' loudly.";
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
+  it('under-quotes: a possessive in the first paragraph, after a full stop inside the speech', () => {
+    const text = "he said 'give me the boys'.\n\nyou rude kids' and left.";
     expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
   });
 
@@ -216,12 +252,12 @@ describe('known limits of the scanner', () => {
     expect(flagged(`${AT}he said "one\n\nrude\n\nthree"`, 'judgement-word')).toEqual(['rude']);
   });
 
-  it.each([
-    ['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."],
-    ['a possessive in the first of two paragraphs', "he said 'the boys' ball.\n\nyou rude kids' and left."],
-  ])('under-quotes: %s', (_, text) => {
-    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
-  });
+  it.each([['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."]])(
+    'under-quotes: %s',
+    (_, text) => {
+      expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+    },
+  );
 
   it('under-quotes: after a shortening, a nested quotation ending like a possessive', () => {
     const text = "he said 'cause you're rude you said 'yes' to us' and left.";
