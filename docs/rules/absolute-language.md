@@ -4,8 +4,8 @@ Default severity: warning.
 
 ## What it flags
 
-"Always", "never", "constantly", "continually", "continuously", "all the time", "every time" and "each
-time", when the nearest subject in the sentence is a pupil.
+"Always", "never", "constantly", "continually", "continuously", "all the time", "every time", "each time",
+"every single lesson" and "every single day", when the nearest subject in the sentence is a pupil.
 
 ## Why
 
@@ -23,6 +23,10 @@ She never listens.
 He has never sat in that seat.
 Every time he is asked, he leaves.
 Their behaviour is always like this.
+Pupil A's behaviour is always worse after lunch.
+Hes always doing this.
+Everytime he is told no he screams.
+Student 1 does this every single lesson.
 ```
 
 ## Accepted
@@ -36,11 +40,23 @@ Pupil A is not always late.
 He never sat down.
 Pupil A said "you always pick on me".
 Pupil A said he never gets a turn.
+He was constantly tapping his ruler during the input.
+Every time I asked him to sit down he shook his head.
+Pupil A was never out of my sight.
+Pupil A must never be left alone with Pupil B.
+I reminded Pupil A to always walk in the corridor.
+He can always come and talk to me.
+Pupil A ran to the back gate, which is always locked.
+The register shows they have never been late.
 ```
 
 ## Limits
 
-- "Never" followed by a past-tense verb is read as one event ("he never sat down") unless "has",
-  "have" or "had" comes before it.
-- "Staff" and "I" are recognised as subjects other than the pupil. Other adults named by role may not be.
-- Anything after a reporting verb in the same sentence is left alone.
+- "Never" followed by a past-tense verb is read as one event ("he never sat down") unless "has", "have" or
+  "had" comes before it. So is "was never".
+- "Constantly", "all the time", "every time" and similar near a past-tense verb are read as part of one
+  incident. "He was constantly late" is missed for that reason. "Always" is flagged in any tense.
+- "Must never", "should always", "to always" and "can always" are read as instructions or plans.
+- Standing facts are flagged: "he always wears a medical band". Leave them if they are right.
+- Family members and common school roles are recognised as people other than the pupil. Others may not be.
+- Anything after a reporting verb in the same sentence, or after "the register shows", is left alone.

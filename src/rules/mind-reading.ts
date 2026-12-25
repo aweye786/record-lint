@@ -1,123 +1,302 @@
 import type { Sentence, Token } from '../text/document.js';
-import { findPhrases, indexPhrases, spanOf, words, type Phrase } from './phrases.js';
-import { isAdultReference, pupilReferenceLength } from './subjects.js';
+import { findPhrases, indexPhrases, spanOf, words } from './phrases.js';
+import {
+  adultPronouns,
+  isAdultReference,
+  isInstruction,
+  isPronoun,
+  modifiesAdult,
+  pupilReferenceLength,
+  reportedFrom,
+  sentencesWithInitials,
+} from './subjects.js';
 import type { Finding, Rule } from './types.js';
+
+const set = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 
 export const EMOTIONS: readonly string[] = (
   'angry upset frustrated anxious jealous bored annoyed furious scared frightened worried embarrassed ' +
-  'irritated agitated stressed overwhelmed cross enraged livid'
+  'irritated agitated stressed overwhelmed cross enraged livid fuming seething unhappy sad disappointed ' +
+  'nervous terrified petrified humiliated ashamed'
 ).split(' ');
-const COPULAS = ['was', 'were', 'is', 'are', 'got', 'gets', 'became', 'becomes', 'felt', 'feels'];
-const PROVOCATIONS = [
-  'wind',
-  'annoy',
-  'provoke',
-  'upset',
-  'hurt',
-  'intimidate',
-  'embarrass',
-  'distract',
-  'impress',
-];
-const ATTEMPTS = ['trying to', 'tried to', 'tries to', 'was trying to', 'were trying to', 'is trying to'];
-const ADVERBS = new Set(
-  (
-    'clearly obviously evidently just really then also so very definitely visibly now still getting ' +
-    'quite extremely deliberately'
-  ).split(' '),
-);
-
-const STATES: readonly string[] = [
-  ...['wanted', 'wants', 'intended', 'intends', 'meant to', 'means to', 'knew', 'knows', 'thought', 'thinks'],
-  ...["didn't want", 'did not want', "doesn't want", 'does not want', "didn't care", 'did not care'],
-  ...['felt that', 'felt like', 'hated', 'hates', 'was in a mood', 'was fed up', 'got fed up'],
-  ...[
-    'was looking for attention',
-    'was looking for a reaction',
-    'was looking for a fight',
-    'was looking for trouble',
-  ],
-  ...ATTEMPTS.flatMap((attempt) => PROVOCATIONS.map((verb) => `${attempt} ${verb}`)),
-];
-
-const STATE_INDEX = indexPhrases<null>(STATES.map((state) => ({ words: words(state), value: null })));
-/** Copula and emotion are matched separately so that adverbs can sit between them. */
 const EMOTION_SET = new Set(EMOTIONS);
-const COPULA_INDEX = indexPhrases<null>(
-  COPULAS.map((copula): Phrase<null> => ({ words: [copula], value: null })),
+
+/** Words that can link a pupil to a feeling: "was", "had become", "started to get". */
+const COPULAS = set(
+  'was were is are got gets became becomes felt feels been being become becoming get getting feel feeling',
 );
-/** "he's angry": the copula is inside the subject token. */
-const CONTRACTED_COPULA = /'(?:s|re)$/;
+/** "Has been anxious lately" is background, so "has" is left out. */
+const AUXILIARIES = set('had started starts starting began to');
+/** "Had really started to get": a bound, so that long runs cannot cost quadratic time. */
+const CHAIN_REACH = 8;
+
+/**
+ * "Visibly" and "appeared" are left out on purpose: they say how the pupil looked.
+ */
+const ADVERBS = set(
+  'clearly obviously evidently just really then also so very definitely now still quite extremely ' +
+    'deliberately increasingly more only too',
+);
+
+const PROVOCATIONS = [
+  ...['wind', 'annoy', 'provoke', 'upset', 'hurt', 'intimidate', 'embarrass', 'distract', 'impress'],
+  ...['get attention', 'get a reaction', 'get a rise', 'show off', 'cause trouble', 'start trouble'],
+  ...['cause a fight', 'start a fight'],
+];
+
+/** Claims that follow the pupil directly. */
+const STATES: readonly string[] = [
+  ...['wanted', 'wants', 'intended', 'intends', 'meant to', 'means to', 'thought', 'thinks'],
+  ...['want', 'care', 'think'].flatMap((verb) =>
+    ["didn't", 'didnt', 'did not', "doesn't", 'doesnt', 'does not', "don't", 'dont', 'do not'].map(
+      (negated) => `${negated} ${verb}`,
+    ),
+  ),
+  // "Knew the answer" can be observed. "Knew it was wrong" cannot.
+  ...['knew', 'knows'].flatMap((verb) =>
+    [
+      ...[
+        'that',
+        'he',
+        'she',
+        'they',
+        'i',
+        'we',
+        'it was',
+        'it is',
+        "it's",
+        'it would',
+        'this was',
+        'better',
+      ],
+      ...['exactly', 'full well', 'what he', 'what she', 'what they', 'the rule', 'the rules'],
+    ].map((object) => `${verb} ${object}`),
+  ),
+  ...['felt that', 'felt like', 'felt threatened', 'felt guilty', 'felt left out', 'felt picked on'],
+  ...['hated', 'hates', "couldn't be bothered", 'couldnt be bothered', 'could not be bothered'],
+  ...["couldn't care less", 'could not care less', 'had it in for', 'has it in for'],
+  ...["wasn't happy", 'wasnt happy', 'was not happy', "weren't happy", 'werent happy', 'were not happy'],
+  ...["wasn't bothered", 'wasnt bothered', 'was not bothered', 'did it for attention'],
+  ...['tried to', 'tries to'].flatMap((attempt) => PROVOCATIONS.map((verb) => `${attempt} ${verb}`)),
+];
+/** Claims that need "was", "is" and so on before them. */
+const CONTINUATIONS: readonly string[] = [
+  ...[
+    'in a mood',
+    'in a bad mood',
+    'in a foul mood',
+    'fed up',
+    'doing it for attention',
+    'doing this for attention',
+  ],
+  ...['attention', 'a reaction', 'a fight', 'trouble'].map((aim) => `looking for ${aim}`),
+  ...PROVOCATIONS.map((verb) => `trying to ${verb}`),
+];
+/** Motives given after the action: "threw the chair out of frustration". */
+const MOTIVES: readonly string[] = [
+  ...['frustration', 'anger', 'spite', 'jealousy', 'boredom', 'rage'].map((motive) => `out of ${motive}`),
+  ...['frustration', 'anger', 'rage'].map((motive) => `in ${motive}`),
+];
+
+const index = (phrases: readonly string[]) =>
+  indexPhrases<null>(phrases.map((phrase) => ({ words: words(phrase), value: null })));
+const STATE_INDEX = index(STATES);
+const CONTINUATION_INDEX = index(CONTINUATIONS);
+const MOTIVE_INDEX = index(MOTIVES);
+
+/** "he's angry", "hes angry": the copula is inside the subject token. */
+const CONTRACTED_COPULA = /'(?:s|re)$|^(?:hes|shes|theyre)$/;
 
 /** Words that, just before the subject, show the writer is reporting or hedging. */
-const GUARDS = new Set(
-  (
-    'said says say told tells stated explained reported shouted replied asked if whether think thinks ' +
-    'believe seemed seems appeared appears looked looks maybe perhaps possibly'
-  ).split(' '),
+const GUARDS = set(
+  'said says say told tells stated explained reported shouted replied asked if whether think thinks ' +
+    'believe seemed seems appeared appears looked looks maybe perhaps possibly thought felt feel guess ' +
+    'assume assumed suspect suspected imagine heard wondered like unsure unclear sign signs case unless ' +
+    'view opinion impression concerned show shows showed showing',
 );
+/** Straight before the subject, these ask or refer to a reason: "asked why he was upset". */
+const QUESTION_WORDS = set('what why how who');
 const GUARD_REACH = 3;
+/** The writer's own next step ends a guard's reach: "I said no and she got upset". */
+const NEW_CLAUSE = set('and but so');
 
+/** Index of the first token from `from` on that is not an adverb. */
 function skipAdverbs(sentence: Sentence, from: number): number {
   let index = from;
-  while (ADVERBS.has(sentence[index]?.norm ?? '')) index += 1;
+  while (index < from + CHAIN_REACH && ADVERBS.has(sentence[index]?.norm ?? '')) index += 1;
   return index;
 }
 
 function isGuarded(sentence: Sentence, subject: number): boolean {
+  const before = sentence[subject - 1]?.norm ?? '';
+  if (QUESTION_WORDS.has(before)) return true;
+  // "A card for when he is anxious" is a plan and not this incident.
+  if (/^when(?:ever)?$/.test(before)) {
+    const present = /^(?:is|are|gets|get|feels|feel|becomes|become|wants|want)$/;
+    if (present.test(sentence[subject + 1]?.norm ?? '')) return true;
+  }
   for (let index = subject - 1; index >= Math.max(0, subject - GUARD_REACH); index -= 1) {
     // A comma ends the guard's reach: "When asked, he was angry" is still a claim.
     if ((sentence[index + 1] as Token).joiner === 'punctuation') return false;
-    if (GUARDS.has((sentence[index] as Token).norm)) return true;
+    const word = (sentence[index] as Token).norm;
+    if (NEW_CLAUSE.has(word)) return false;
+    if (GUARDS.has(word) && !isInstruction(sentence, index)) return true;
+    if (word === 'though' && sentence[index - 1]?.norm === 'as') return true;
   }
   return false;
 }
 
-/** Index of the last token of a mental-state claim starting at `at`, or -1. */
-function claimEnd(
-  sentence: Sentence,
-  at: number,
-  states: ReadonlyMap<number, number>,
-  copulas: ReadonlySet<number>,
-): number {
-  const stateEnd = states.get(at);
-  if (stateEnd !== undefined) return stateEnd;
-  if (!copulas.has(at)) return -1;
-  const emotion = skipAdverbs(sentence, at + 1);
-  return EMOTION_SET.has(sentence[emotion]?.norm ?? '') ? emotion : -1;
+interface Phrases {
+  readonly states: ReadonlyMap<number, number>;
+  readonly continuations: ReadonlyMap<number, number>;
+  readonly motives: ReadonlyMap<number, number>;
 }
 
-function claimsIn(sentence: Sentence): { first: number; last: number }[] {
-  const states = new Map(findPhrases(sentence, STATE_INDEX).map(({ first, last }) => [first, last]));
-  const copulas = new Set(findPhrases(sentence, COPULA_INDEX).map(({ first }) => first));
+function phrasesIn(sentence: Sentence): Phrases {
+  const find = (phrases: typeof STATE_INDEX): ReadonlyMap<number, number> =>
+    new Map(findPhrases(sentence, phrases).map(({ first, last }) => [first, last]));
+  return {
+    states: find(STATE_INDEX),
+    continuations: find(CONTINUATION_INDEX),
+    motives: find(MOTIVE_INDEX),
+  };
+}
+
+/** Whether one of the next few words matches. */
+function hasWithin(sentence: Sentence, from: number, pattern: RegExp): boolean {
+  return sentence.slice(from + 1, from + 7).some(({ norm }) => pattern.test(norm));
+}
+
+/** Uses of a listed phrase that report something seen, by the word after it. */
+function isObservable(sentence: Sentence, last: number): boolean {
+  const word = (sentence[last] as Token).norm;
+  const next = sentence[last + 1]?.norm ?? '';
+  // "Thought about it for a minute" is a pause.
+  if (word === 'thought' || word === 'thinks') return /^(?:about|for|of|carefully|hard)$/.test(next);
+  // "Wanted to know why" is a question that was asked, and so is a drink or the toilet.
+  if (word === 'wanted' || word === 'wants') {
+    return (
+      (next === 'to' && sentence[last + 2]?.norm === 'know') ||
+      hasWithin(sentence, last, /^(?:toilet|loo|drink|water|plaster|tissue)$/)
+    );
+  }
+  if (word === 'bothered') return next === 'by';
+  if (word === 'like') return hasWithin(sentence, last, /^(?:sick|faint)$/);
+  if (word === 'he' || word === 'she' || word === 'they') return /^(?:can|could|may)$/.test(next);
+  if (word === 'wind') return !hasWithin(sentence, last, /^up$/);
+  if (word === 'impress') return next === 'on';
+  if (word === 'anger') return next === 'management';
+  // Never ask anyone to soften a record of self-harm.
+  return word === 'hurt' && /^(?:him|her|them)sel(?:f|ves)$/.test(next);
+}
+
+/** Index of the feeling at `at`, or -1. "Cross-legged" and "cross country" are not feelings. */
+function feelingAt(sentence: Sentence, at: number): number {
+  const token = sentence[at];
+  if (token === undefined || token.joiner === 'punctuation' || !EMOTION_SET.has(token.norm)) return -1;
+  const next = sentence[at + 1];
+  if (next?.joiner === 'hyphen' || /^(?:looking|stomach|tummy)$/.test(next?.norm ?? '')) return -1;
+  return token.norm === 'cross' && /^(?:legged|country)$/.test(next?.norm ?? '') ? -1 : at;
+}
+
+/** Index of the last token of a mental-state claim starting at `at`, or -1. */
+function claimEnd(sentence: Sentence, at: number, phrases: Phrases, contracted: boolean): number {
+  const stateEnd = phrases.states.get(at);
+  if (stateEnd !== undefined) {
+    if (isObservable(sentence, stateEnd)) return -1;
+    // "He knew" reads better in a message than "He knew what he".
+    return /^kn(?:ew|ows)$/.test((sentence[at] as Token).norm) ? at : stateEnd;
+  }
+
+  let linked = contracted;
+  let index = at;
+  for (; index < at + CHAIN_REACH; index += 1) {
+    const word = sentence[index]?.norm ?? '';
+    if (COPULAS.has(word)) linked = true;
+    // "Had upset Pupil B" is something done to someone else.
+    else if (AUXILIARIES.has(word)) linked = false;
+    else if (!ADVERBS.has(word)) break;
+  }
+  if (!linked) return -1;
+  const end = phrases.continuations.get(index);
+  if (end !== undefined) return isObservable(sentence, end) ? -1 : end;
+  return feelingAt(sentence, index);
+}
+
+/** "Made him really angry": index of the feeling, or -1. */
+function madeFeeling(sentence: Sentence, at: number): number {
+  if (!/^ma(?:de|kes)$/.test((sentence[at] as Token).norm) || sentence[at + 1] === undefined) return -1;
+  const object = /^(?:him|her|them)$/.test(sentence[at + 1]?.norm ?? '')
+    ? 1
+    : pupilReferenceLength(sentence, at + 1);
+  if (object === 0) return -1;
+  const next = at + 1 + object;
+  return feelingAt(sentence, skipAdverbs(sentence, sentence[next]?.norm === 'feel' ? next + 1 : next));
+}
+
+/** A single letter used as a pupil's name: "K was angry". Too weak to carry any further than that. */
+function isLetterName(sentence: Sentence, at: number): boolean {
+  const token = sentence[at] as Token;
+  if (!/^[A-HJ-Z]$/.test(token.raw)) return false;
+  return (
+    at === 0 ||
+    token.joiner === 'punctuation' ||
+    /^(?:and|but|so|then|when|while|because|as|after|before)$/.test(sentence[at - 1]?.norm ?? '')
+  );
+}
+
+/** Words that start a clause with its own subject. */
+const CLAUSE_START = set('because when while as so then but after before until');
+
+function claimsIn(sentence: Sentence, adults: ReadonlySet<Token>): { first: number; last: number }[] {
+  const phrases = phrasesIn(sentence);
+  const reported = reportedFrom(sentence);
   const claims: { first: number; last: number }[] = [];
-  /** Whether an earlier, unguarded pupil reference can carry over "and" or "but". */
+  /** Whether the subject is an unguarded pupil, which can carry over "and" or "but". */
   let carried = false;
+  /** Whether the clause has a subject yet. Later people in it are objects. */
+  let hasSubject = false;
 
-  for (let at = 0; at < sentence.length; at += 1) {
+  for (let at = 0; at < reported; at += 1) {
     const token = sentence[at] as Token;
-    const length = pupilReferenceLength(sentence, at);
+    if (token.joiner === 'punctuation' || CLAUSE_START.has(token.norm)) hasSubject = false;
+    const claim = (first: number, last: number): void => {
+      if (last === -1) return;
+      claims.push({ first, last });
+      at = last;
+    };
 
+    const length = adults.has(token) ? 0 : pupilReferenceLength(sentence, at);
     if (length > 0) {
-      carried = !isGuarded(sentence, at);
-      if (!carried) continue;
-      const afterSubject = skipAdverbs(sentence, at + length);
-      const contracted =
-        CONTRACTED_COPULA.test(token.norm) && EMOTION_SET.has(sentence[afterSubject]?.norm ?? '');
-      const last = contracted ? afterSubject : claimEnd(sentence, afterSubject, states, copulas);
-      if (last !== -1) {
-        claims.push({ first: at, last });
-        at = last;
-      }
-    } else if (isAdultReference(token)) {
-      carried = false;
+      const guarded = isGuarded(sentence, at);
+      if (isPronoun(token) || !hasSubject) carried = !guarded;
+      hasSubject = true;
+      if (guarded || modifiesAdult(sentence, at)) continue;
+      const contracted = CONTRACTED_COPULA.test(token.norm);
+      // "Pupil A, who was angry, left" and "the boy who wanted".
+      const relative = sentence[at + length]?.norm === 'who' ? 1 : 0;
+      const verb = skipAdverbs(sentence, at + length + relative);
+      const last = claimEnd(sentence, verb, phrases, contracted);
+      if (last === -1) at += length - 1;
+      else claim(at, last);
+    } else if (adults.has(token) || isAdultReference(sentence, at)) {
+      if (!hasSubject) carried = false;
+      hasSubject = true;
+    } else if (isLetterName(sentence, at)) {
+      if (!isGuarded(sentence, at))
+        claim(at, claimEnd(sentence, skipAdverbs(sentence, at + 1), phrases, false));
     } else if (carried && (token.norm === 'and' || token.norm === 'but')) {
       const verb = skipAdverbs(sentence, at + 1);
-      const last = claimEnd(sentence, verb, states, copulas);
-      if (last !== -1) {
-        claims.push({ first: verb, last });
-        at = last;
-      }
+      claim(verb, claimEnd(sentence, verb, phrases, false));
+    } else if (
+      carried &&
+      phrases.motives.has(at) &&
+      !isObservable(sentence, phrases.motives.get(at) ?? at) &&
+      sentence[at - 1]?.norm !== 'not'
+    ) {
+      claim(at, phrases.motives.get(at) ?? -1);
+    } else if (!isGuarded(sentence, at)) {
+      claim(at, madeFeeling(sentence, at));
     }
   }
   return claims;
@@ -129,8 +308,10 @@ export const mindReading: Rule = {
   summary: "A pupil's thoughts or feelings stated as fact",
   check(document) {
     const findings: Finding[] = [];
-    for (const sentence of document.sentences) {
-      for (const { first, last } of claimsIn(sentence)) {
+    const sentences = sentencesWithInitials(document);
+    const adults = adultPronouns(sentences);
+    for (const sentence of sentences) {
+      for (const { first, last } of claimsIn(sentence, adults)) {
         const span = spanOf(sentence, first, last);
         const found = document.visible.slice(span.start, span.end).replaceAll(/\s+/gu, ' ');
         findings.push({

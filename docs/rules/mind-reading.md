@@ -5,8 +5,9 @@ Default severity: warning.
 ## What it flags
 
 A pupil's thoughts, feelings or intentions written as fact. The rule needs two things together: a
-reference to a pupil ("he", "she", "they", "Pupil A", "the boy", initials such as "JS") and a phrase
-that claims to know their state ("wanted", "was angry", "was trying to wind ... up").
+reference to a pupil ("he", "she", "they", "Pupil A", "the boy", "two girls", initials such as "JS" or
+"J.S.") and a phrase that claims to know their state ("wanted", "had become angry", "was trying to wind
+... up", "made him upset", "out of spite").
 
 ## Why
 
@@ -25,6 +26,13 @@ Pupil A sat down and was upset.
 They didn't want to join in.
 JS thought the task was too hard.
 He's frustrated with the work.
+J.S. was angry about the seating plan.
+Child A kicked the bin because he didnt want to write.
+Losing the game made him really upset.
+Student 1 threw the chair out of frustration.
+Student 2 knew it was against the rules.
+I said no and she got upset.
+Pupil A, who was annoyed, left the room.
 ```
 
 ## Accepted
@@ -39,11 +47,33 @@ I asked if he wanted a break.
 I was worried about Pupil A.
 He tried to open the window.
 The TA felt that the room was hot.
+Pupil A was crying and his hands were shaking.
+Pupil A was visibly upset.
+Pupil A told me that Pupil B pushed him and he was scared.
+Pupil A signed that he was scared.
+I asked Pupil A why he was upset.
+Pupil A knew the answer to question 3.
+Pupil A wanted to know why he had lost his break.
+He tried to hurt himself.
+They were sitting cross-legged on the carpet.
+Mum rang the office. She was worried about the trip.
 ```
 
 ## Limits
 
 - Only third-person subjects in the list above are recognised. "Jayden wanted to leave" is missed.
-- A reporting or hedging word within three words before the subject ("said", "asked if", "appeared",
-  "I think") stops the check, so indirect speech is not flagged. A comma ends that reach.
-- Negated states ("he was not angry") are not flagged. "Didn't want to" is, because it gives a reason.
+- Everything after "said", "told me", "explained", "signed" and similar in the same sentence is taken as
+  someone else's account. "He said no and was angry" is missed for that reason. "I said", "told him to"
+  and "was told off" do not count.
+- Other reporting or hedging words ("asked if", "appeared", "I think") cover the next three words. A comma,
+  "and", "but" or "so" ends that reach.
+- "She" and "he" are taken to be an adult if the last person mentioned was one: "Mum rang. She was
+  worried." After "Pupil A swore at Mr B. He was angry" it could be either, so nothing is flagged.
+- "Knew" is flagged only before words that make it a claim about awareness ("knew it was", "knew he",
+  "knew what she"). "Knew the answer" is left alone.
+- "Visibly upset" is left alone, because it says how the pupil looked. What was seen is still more useful.
+- Negated states ("he was not angry") are not flagged. "Didn't want to" and "was not happy" are.
+- A feeling after another description is missed: "he was winded and upset".
+- "Distressed", "excited", "confused" and "tired" are not on the list. They are often used for what can be
+  seen.
+- A pupil in a story is not told apart from a pupil in the room.

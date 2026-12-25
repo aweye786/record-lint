@@ -65,7 +65,11 @@ function markedCopy(text: string, diagnostics: readonly Diagnostic[]): Node[] {
       node = mark;
     }
     const numbers = ending.map((index) => String(index + 1)).join(', ');
-    return numbers === '' ? [node] : [node, make('sup', numbers)];
+    if (numbers === '') return [node];
+    // So that a screen reader says "defiant, note 2", not "defiant 2".
+    const sup = make('sup', numbers);
+    sup.prepend(make('span', ending.length === 1 ? ', note ' : ', notes ', 'unseen'));
+    return [node, sup];
   });
 }
 
@@ -80,12 +84,21 @@ function select(index: number, { range }: Diagnostic): void {
   record.setSelectionRange(range.offset, range.offset + range.length);
   record.scrollIntoView({ block: 'nearest' });
 
-  // A textarea does not scroll to a selection made by script. The marked copy
-  // holds the same text in the same font, so take the position from there.
+  // A textarea does not scroll to a selection made by script. Without its note
+  // numbers the marked copy wraps like the box, so take the position from there.
   const mark = copy.querySelector<HTMLElement>(`mark[data-findings~="${String(index)}"]`);
   if (mark === null) return;
-  const fraction = (mark.offsetTop - copy.offsetTop) / copy.offsetHeight;
-  record.scrollTop = fraction * record.scrollHeight - record.clientHeight / 2;
+  copy.classList.add('measuring');
+  const top = ((mark.offsetTop - copy.offsetTop) / copy.offsetHeight) * record.scrollHeight;
+  copy.classList.remove('measuring');
+  record.scrollTop = top - record.clientHeight / 2;
+
+  // On a touch screen the keyboard is about to cover the lower half, so bring the words above it.
+  const lowest = window.matchMedia('(pointer: coarse)').matches ? 0.4 : 0.9;
+  const onScreen = record.getBoundingClientRect().top + top - record.scrollTop;
+  if (onScreen < 0 || onScreen > window.innerHeight * lowest) {
+    window.scrollBy(0, onScreen - window.innerHeight * 0.2);
+  }
 }
 
 function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
@@ -114,7 +127,10 @@ function update(): void {
   window.clearTimeout(timer);
   checked = record.value;
   const blank = checked.trim() === '';
-  const diagnostics = blank ? [] : lint(checked);
+  // Notes about the whole write-up mark no words. They go last, so the first mark is number 1.
+  const diagnostics = [...(blank ? [] : lint(checked))].sort(
+    (a, b) => Number(a.range.length === 0) - Number(b.range.length === 0),
+  );
 
   const line = blank ? 'Ready when you are' : summaryLine(diagnostics.length);
   setText(summary, line);
