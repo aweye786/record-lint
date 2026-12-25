@@ -125,8 +125,10 @@ const SCENARIOS = {
     const [open, close] = r.pick(SINGLE);
     b.write('Pupil A said ');
     const inner = `${open}${r.pick(SHORT_SPEECH)}${close}`;
+    // Sometimes the judgement comes before the inner quotation, not only after it.
+    const before = r.chance(0.5) ? `are ${SPOKEN} and ` : '';
     const start = r.pick(['’cause', "'til", "'cos", "'er,"]);
-    b.say(`${open}${start.slice(1)} you said ${inner} ${utterance(r, CONTRACTIONS)}${close}`);
+    b.say(`${open}${start.slice(1)} you ${before}said ${inner} ${utterance(r, CONTRACTIONS)}${close}`);
     b.write(' and left.');
     comment(r, b);
   },
