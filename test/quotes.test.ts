@@ -168,6 +168,16 @@ describe('known limits of the scanner', () => {
     expect(flagged(`${AT}he said "one\n\nrude\n\nthree"`, 'judgement-word')).toEqual(['rude']);
   });
 
+  it.each([
+    ['a missing opening mark, ending in a digit', "he said you are rude year 9' and left."],
+    ['a dropped letter that is not in the table', "he said 'wi' you, rude kids' and left."],
+    ['a possessive in the first of two paragraphs', "he said 'the boys' ball.\n\nyou rude kids' and left."],
+    ['a nested quotation after a shortening', "he said 'cause you said 'no' you're rude to us' and left."],
+    ['a stray mark before a broken double quotation', 'x \'y said "the boys\' bags, rude.\n\nGo." and left.'],
+  ])('under-quotes: %s', (_, text) => {
+    expect(flagged(AT + text, 'judgement-word')).toEqual(['rude']);
+  });
+
   it('under-quotes: marks that are not recognised', () => {
     expect(flagged(`${AT}he said \`rude\`.`, 'judgement-word')).toEqual(['rude']);
   });

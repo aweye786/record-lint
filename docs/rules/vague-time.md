@@ -40,6 +40,8 @@ At half past nine Pupil A left the room.
 ## Limits
 
 - A date is not a time.
+- Only some ways of writing a time are read. "Half past nine" and "quarter to three" are; "half ten" and
+  "twenty past nine" are not.
 - A time inside quotation marks does not count, because it is part of what someone said.
 - "9.15" is read as a time. So is any other figure of that shape, which hides the finding.
 - The rule does not check that the time belongs to the incident.

@@ -120,6 +120,10 @@ Each of these is reported although it arguably should not be.
 | `Staff asked whether the damage was deliberate.`          | judgement-word    | A question, not a claim.                         |
 | `Pupil A knew the answer to question 3.`                  | mind-reading      | "Knew" about something that was observed.        |
 | `The register shows they have never been late.`           | absolute-language | A counted, factual "never".                      |
+| `Nobody was rude.`                                        | judgement-word    | "Was" between the negator and the word.          |
+| `Pupil A was not loud or rude.`                           | judgement-word    | A negator is not carried across "or".            |
+| `At half ten Pupil A left.`                               | vague-time        | Only some ways of writing a time are read.       |
+| `At twenty past nine Pupil A left.`                       | vague-time        | The same.                                        |
 
 ## Known false negatives
 
@@ -129,6 +133,7 @@ Each of these is reported although it arguably should not be.
 | `Pupil A was fuming.`                                   | The phrase is not in any list.                                        |
 | `He said he would stop and he always shouts.`           | Everything after a reporting verb is left alone by absolute-language. |
 | `Pupil A said 'yes' and was rude to the boys' friends.` | `yes'` could be a possessive, so the quote is extended to `boys'`.    |
+| `Pupil A gave 'em back, was rude and took boys' bags.`  | `'em` could open a quote, and `boys'` could close it.                 |
 | `Pupil A scored 2.15 metres.`                           | Read as a time, which silences vague-time.                            |
 | `Pupil A kicked off the whole lesson.`                  | \"The\" after \"kicked off\" is taken to mean a literal use.          |
 
@@ -137,12 +142,21 @@ Each of these is reported although it arguably should not be.
 These are the cases found where the scanner checks text that is speech. They are pinned by tests in
 `test/quotes.test.ts`.
 
-- A missing opening single mark, where the speech ends in a word ending `s` or `in`
-  (`you are rude kids'`). What is left looks exactly like a possessive.
+- A missing opening single mark, where the speech ends in a digit, in a word ending `s` or `in`, or in
+  `o`, `an`, `th` or `y` (`you are rude kids'`). What is left looks exactly like a possessive.
 - Speech over three or more paragraphs with marks only at the start and end. The middle paragraphs are
   checked. The two marks are reported as unmatched.
 - An opening single mark glued to the word before it, where the closing mark follows a word ending in `s`
   (`he said'very rude kids'`).
+- A letter dropped from a word that is not in the apostrophe table, in speech that ends like a possessive
+  (`'wi' you, rude kids'`). The speech appears to close at `wi'`.
+- Speech over two paragraphs in single marks, where the first paragraph holds a word such as `boys'`
+  (`'the boys' ball.` then, after a blank line, `rude kids'`). The speech appears to close there.
+- Speech that opens with a shortening, holds another single quotation and ends like a possessive
+  (`'cause you said 'no' you're rude to us'`).
+- A stray single mark, or a shortening, before a double quotation, where an apostrophe inside the
+  quotation appears to close it. The double mark left over usually protects the speech, but not if the
+  quotation runs over a paragraph break, or if a later single mark pairs past its closing mark.
 - Backticks or other characters used as quotation marks.
 - Speech with no quotation marks at all.
 
