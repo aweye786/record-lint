@@ -21,7 +21,11 @@
       <p class="promise">
         <strong>Nothing you type leaves this page.</strong> The checks run in your browser.
       </p>
-      <noscript><p class="promise">This page needs JavaScript to check a record.</p></noscript>
+      <!-- The script removes this once it has started, so it stays if the script cannot run. -->
+      <p class="promise" id="unavailable">
+        <strong>The checker has not started.</strong> If this message stays, check that JavaScript is on and
+        that your browser is up to date. Safari needs version 16.4 or later.
+      </p>
     </header>
 
     <main>

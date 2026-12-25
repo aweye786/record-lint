@@ -138,3 +138,6 @@ for (const rule of RULES) {
 element('version', HTMLSpanElement).textContent = VERSION;
 
 update();
+
+// Last, so that the notice stays if anything above fails.
+element('unavailable', HTMLParagraphElement).remove();

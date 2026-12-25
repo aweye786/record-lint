@@ -127,3 +127,24 @@ describe('the page script', () => {
     expect(byId('summary').textContent).toBe('No findings');
   });
 });
+
+describe('the notice for a browser that cannot run the script', () => {
+  const notice = /<p\b[^>]*\bid="unavailable"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+
+  it('is in the page itself and visible, so it shows if no script runs', () => {
+    expect(notice?.[0]).not.toMatch(/\shidden\b/);
+    expect(notice?.[1]).toContain('16.4');
+    expect(notice?.[1]).toContain('JavaScript');
+  });
+
+  it('is removed once the script has started', () => {
+    expect(byId('unavailable').removed).toBe(true);
+  });
+
+  // A browser too old for the regular expressions fails before any line runs.
+  // Removing the notice last also covers a failure part of the way through.
+  it('is removed by the last thing the script does', () => {
+    const script = readFileSync(new URL('../site/playground/main.js', import.meta.url), 'utf8');
+    expect(script.trimEnd().split('\n').at(-1)).toContain("'unavailable'");
+  });
+});

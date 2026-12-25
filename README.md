@@ -102,6 +102,10 @@ has loaded it makes no requests and stores nothing. Its content security policy 
 scripts from other sites and background connections. It cannot guard against browser extensions or anything
 else on your computer.
 
+It needs a browser from roughly 2023 or later; Safari needs 16.4, because the quote scanner uses regular
+expression lookbehind. In an older browser, or with JavaScript off, the page says that the checker has not
+started.
+
 To build it and serve it locally (it does not work opened straight from disk):
 
 ```sh
