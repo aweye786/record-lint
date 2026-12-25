@@ -309,3 +309,15 @@ describe('cost', () => {
     expect(performance.now() - started).toBeLessThan(5000);
   });
 });
+
+describe('cost of leading elisions', () => {
+  // Each of these once searched the rest of the paragraph from every elision.
+  it.each([
+    ['with only a possessive to close them', `${"'em ".repeat(100_000)}boys' `],
+    ['with a new quotation after them', `${"'em ".repeat(100_000)}'x boys' `],
+  ])('stays roughly linear %s', (_, text) => {
+    const started = performance.now();
+    lint(text);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});

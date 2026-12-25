@@ -154,15 +154,18 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
   return pending === -1 ? pendingCrossed : pending;
 }
 
-/** For a leading elision: a clear closer before any other quote could start, or -1. */
-function findElisionCloser(marks: readonly Mark[], from: number): number {
+/**
+ * For a leading elision: a clear closer before any other quote could start, or -1.
+ * `stop` is the index at which the search ended.
+ */
+function findElisionCloser(marks: readonly Mark[], from: number): { closer: number; stop: number } {
   for (let index = from + 1; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.family !== 'single' || mark.direction === 'apostrophe' || mark.elision) continue;
-    if (mark.direction === 'open') return -1;
-    if (!mark.ambiguous) return index;
+    if (mark.direction === 'open') return { closer: -1, stop: index };
+    if (!mark.ambiguous) return { closer: index, stop: index };
   }
-  return -1;
+  return { closer: -1, stop: marks.length };
 }
 
 /** A mark facing left with nothing to close: is it simply an apostrophe? */
@@ -184,6 +187,10 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
     double: lastPossibleCloser(marks, 'double'),
   };
 
+  // Elisions before this index have nothing to close them. Remembering it stops a
+  // run of them from searching the same marks again and again.
+  let hopelessElisionsBefore = 0;
+
   for (let index = 0; index < marks.length; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
@@ -198,8 +205,12 @@ function scanParagraph(text: string, paragraph: Span, quoted: Span[], unmatched:
 
     const searchable = index < lastCloser[mark.family];
     let closer = -1;
-    if (searchable) {
-      closer = mark.elision ? findElisionCloser(marks, index) : findCloser(marks, index, mark.family);
+    if (searchable && !mark.elision) {
+      closer = findCloser(marks, index, mark.family);
+    } else if (searchable && index >= hopelessElisionsBefore) {
+      const search = findElisionCloser(marks, index);
+      closer = search.closer;
+      if (closer === -1) hopelessElisionsBefore = search.stop;
     }
 
     if (closer !== -1) {
