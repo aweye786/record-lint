@@ -51,16 +51,26 @@ record. **Every ambiguity is resolved towards "quoted".**
 **Which marks.** Straight and curly, single and double, guillemets, low and full-width marks. Marks are
 paired by family (single or double), not by glyph, because word processors and phone keyboards mix them.
 
-**Which way a mark faces** is decided by the characters around it, with the glyph as a tie-breaker.
+**Which way a mark faces** is decided by the characters on both sides of it. The glyph only breaks ties,
+because software often inserts the wrong curly one. `'` and `’` are both apostrophes and closing quotes,
+so single marks need the most care.
 
-**Apostrophes** are the hard part, because `'` and `’` are both apostrophes and closing quotes.
+| Before the mark  | After the mark   | Example                   | Read as                                              |
+| ---------------- | ---------------- | ------------------------- | ---------------------------------------------------- |
+| Letter or digit  | Letter or digit  | `didn't`                  | An apostrophe. A left-hand `‘` still opens.          |
+| Anything else    | Letter or digit  | `said 'go`                | Opens. After punctuation, a right-hand `’` closes.   |
+| Letter or digit  | Anything else    | `away' and`, `boys' bags` | Closes, or is an apostrophe (see below).             |
+| Space or nothing | Punctuation      | `( '...`                  | Opens. The mirror image closes.                      |
+| Punctuation      | Space or nothing | `rude.'`                  | Closes. After a bracket, dash or colon, it may open. |
 
-| Case                                                              | Example                 | Treatment                                                                  |
-| ----------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
-| Between two letters                                               | `didn't`                | Apostrophe.                                                                |
-| Before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it, stepping over quotations inside. |
-| After a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred. |
-| The same, with no quote open                                      | `the boys' bags`        | Apostrophe.                                                                |
+An opening or closing single mark is then read more closely.
+
+| Kind of mark                                                               | Example                 | Treatment                                                                  |
+| -------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| Opening, before a common shortening                                        | `'em`, `’cause`, `'90s` | A quote only if something could close it, stepping over quotations inside. |
+| Closing, after a word ending in `s` or `in`, or after `o`, `an`, `th`, `y` | `the boys'`, `nothin'`  | Could be either. Inside a single quote, a later clear closer is preferred. |
+| The same, or after a digit, with no quote open                             | `the boys' bags`, `5'`  | Apostrophe.                                                                |
+| Any other closing mark with no quote open                                  | `rude boy'`             | The opening mark is missing. The paragraph up to here is protected.        |
 
 **A closing mark that might not be one.** In `'wi' you, rude kids' and left` the mark after `wi` looks
 like the end of the speech, and the one after `kids` like a possessive. Two facts settle it. A mark with
@@ -94,6 +104,29 @@ against quadratic behaviour.
 **Single and double marks are not equally safe.** Property tests delete one double mark from generated
 records and require that no speech is exposed. The same guarantee cannot be given for single marks,
 because a lone one can be an apostrophe.
+
+### Measured
+
+`bench/quotes.mjs` builds 5,000 invented records for each row, with known speech and known writer's words,
+from a fixed seed. "Exposed" is the share of records with a finding inside speech. "Hidden" is the share
+of the writer's judgement words that are not reported. "Before" is the scanner as first published.
+
+| Kind of record                           | Exposed before | Exposed now | Hidden before | Hidden now |
+| ---------------------------------------- | -------------- | ----------- | ------------- | ---------- |
+| Everyday single quotes                   | 0.0%           | 0.0%        | 7.6%          | 10.6%      |
+| Dropped letters in the table             | 0.0%           | 0.0%        | 16.5%         | 16.5%      |
+| Other dropped letters                    | 37.6%          | 12.7%       | 3.6%          | 3.6%       |
+| Two paragraphs                           | 23.5%          | 7.8%        | 16.8%         | 16.8%      |
+| Speech quoting speech after a shortening | 48.7%          | 12.0%       | 3.7%          | 16.8%      |
+| Stray mark before a double quotation     | 30.4%          | 0.0%        | 17.9%         | 17.9%      |
+| Double quotes only                       | 0.0%           | 0.0%        | 0.0%          | 0.0%       |
+
+The rows are chosen to be hard. They say which cases got better and what that cost, not how often a real
+record is misread. The cost is real: in two rows more of the writer's words are now taken for speech.
+
+One simpler rule was measured and rejected: letting any later stray mark carry a doubtful quotation on,
+whatever follows it. It exposed nothing in the dropped-letter and two-paragraph rows, but hid 19.9% of
+findings in the everyday row, against 10.6%, and 29.4% in the stray-mark row, against 17.9%.
 
 ## Positions
 
