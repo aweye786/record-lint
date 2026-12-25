@@ -2,7 +2,7 @@
 import { lint, type Diagnostic } from '../src/index.js';
 import { RULES } from '../src/rules/index.js';
 import { VERSION } from '../src/version.js';
-import { EXAMPLE, KINDS, segments, summaryLine } from './model.js';
+import { EXAMPLE, KINDS, mayBeAccount, segments, summaryLine } from './model.js';
 
 /** How long typing must pause before the record is checked. */
 const DELAY_MS = 300;
@@ -42,10 +42,8 @@ const clear = element('clear', HTMLButtonElement);
 const confirm = element('confirm', HTMLDialogElement);
 const yes = element('yes', HTMLButtonElement);
 
-/** The notes that suggest changing words, and signs that the words may be somebody's account. */
+/** The notes that suggest changing words. */
 const WORDING: ReadonlySet<string> = new Set(['judgement-word', 'mind-reading', 'absolute-language']);
-const TELLING =
-  /\b(?:said|says|saying|told|tells|disclosed|explained|stated|reported|described|wrote|whispered|talked|account|words)\b|:\s/i;
 
 const NOTE_START = 'Your notes appear here. Paste a write-up, or try the example.';
 const NOTE_EMPTY = 'Paste or type your write-up first, or try the example.';
@@ -130,7 +128,7 @@ function findingItem(diagnostic: Diagnostic, index: number): HTMLLIElement {
   item.append(make('h3', KINDS[ruleId].name), make('p', message), instead);
 
   // The checks leave most reported speech alone, but not all of it.
-  if (WORDING.has(ruleId) && TELLING.test(checked.slice(0, range.offset))) {
+  if (WORDING.has(ruleId) && mayBeAccount(checked, range.offset)) {
     item.append(make('p', 'If a child told you this, leave it as they said it.'));
   }
 
