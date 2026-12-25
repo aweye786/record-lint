@@ -94,7 +94,8 @@ units. `line` and `column` are 1-based, with columns counted in code points.
 
 The [browser page](https://aweye786.github.io/record-lint/) is for people who do not use a command line. Paste
 a record and the findings appear as you type, underlined and numbered in a copy of the text. It uses the
-default rules, so `possible-name` is off.
+default rules. A box, unticked to begin with, adds `possible-name`, which only notices two or more
+capitalised words in a row, so a clean result does not mean there are no names.
 
 It runs the same compiled modules as the command line; a test compares the two byte for byte. After the page
 has loaded it makes no requests and stores nothing. Its content security policy tells the browser to block

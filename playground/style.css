@@ -114,6 +114,23 @@ textarea {
   gap: 0.75rem;
 }
 
+.option label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+
+.option input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+#names-hint {
+  max-width: 60ch;
+  color: var(--muted);
+}
+
 button {
   min-height: 2.75rem;
   max-width: 100%;

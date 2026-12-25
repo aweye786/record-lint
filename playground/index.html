@@ -44,6 +44,16 @@
             <button type="button" id="example">Load example</button>
             <button type="button" id="clear">Clear</button>
           </p>
+          <p class="option">
+            <label>
+              <input type="checkbox" id="names" aria-describedby="names-hint" autocomplete="off" />
+              Also flag possible full names
+            </label>
+          </p>
+          <p id="names-hint">
+            It only notices two or more capitalised words in a row. It misses single names, and flags some
+            places and titles, so no finding does not mean there are no names.
+          </p>
         </section>
 
         <section aria-labelledby="findings-heading">
@@ -64,7 +74,7 @@
         <p>Words inside quotation marks are treated as what someone said, and are not checked.</p>
 
         <h2>What it does not do</h2>
-        <ul id="limits">
+        <ul>
           <li>It does not understand what you wrote. It misses things and sometimes flags what is fine.</li>
           <li>It works on English, written in the UK style.</li>
           <li>

@@ -26,6 +26,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
 }
 
 const record = element('record', HTMLTextAreaElement);
+const names = element('names', HTMLInputElement);
 const summary = element('summary', HTMLParagraphElement);
 const results = element('results', HTMLDivElement);
 const copy = element('copy', HTMLDivElement);
@@ -96,7 +97,8 @@ function update(): void {
   window.clearTimeout(timer);
   checked = record.value;
   const blank = checked.trim() === '';
-  const diagnostics = blank ? [] : lint(checked);
+  const rules = { 'possible-name': names.checked ? 'warning' : 'off' } as const;
+  const diagnostics = blank ? [] : lint(checked, { rules });
 
   // A live region: writing to it only on a change keeps screen readers quiet while typing.
   const line = blank ? 'Nothing to check yet' : summaryLine(diagnostics);
@@ -119,6 +121,7 @@ record.addEventListener('input', () => {
   window.clearTimeout(timer);
   timer = window.setTimeout(update, DELAY_MS);
 });
+names.addEventListener('change', update);
 element('example', HTMLButtonElement).addEventListener('click', () => {
   replaceRecord(EXAMPLE, 'Replace what you have typed with the example?');
 });
@@ -127,13 +130,10 @@ element('clear', HTMLButtonElement).addEventListener('click', () => {
   record.focus();
 });
 
-// The lists of rules come from the library, so the page cannot fall out of step with it.
+// The list of rules comes from the library, so the page cannot fall out of step with it.
 for (const rule of RULES) {
-  if (rule.defaultSetting === 'off') {
-    element('limits', HTMLUListElement).prepend(make('li', `Not switched on here: ${rule.summary}.`));
-  } else {
-    element('rules', HTMLUListElement).append(make('li', rule.summary));
-  }
+  // The box above offers the rules that are off by default.
+  if (rule.defaultSetting !== 'off') element('rules', HTMLUListElement).append(make('li', rule.summary));
 }
 element('version', HTMLSpanElement).textContent = VERSION;
 
