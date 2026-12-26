@@ -193,9 +193,27 @@ describe('vague-time', () => {
     'at the start of break',
     'near the end of registration',
     'by the end of afternoon break',
+    'about 9ish',
+    'at 1 o clock',
+    'in tutor',
+    'during reading',
   ])('accepts "%s"', (time) => {
     expect(flagged(`Pupil A left, ${time}.`, 'vague-time')).toEqual([]);
   });
+
+  it.each(['Play - Pupil A left.', '10:20\nPlay: Pupil A left.', 'Time of incident: 1015. Pupil A left.'])(
+    'reads a heading as a time: %j',
+    (text) => {
+      expect(flagged(text, 'vague-time')).toEqual([]);
+    },
+  );
+
+  it.each(['in reading the note he cried', 'with his tutor', 'in tutor group 9B'])(
+    'does not take a lesson from "%s"',
+    (text) => {
+      expect(flagged(`Pupil A: ${text}`, 'vague-time')).toEqual(['']);
+    },
+  );
 
   it.each(['12.05.2026', '£2.50', '3.45%', 'Room 12', 'he did not break it', 'at school', 'I am here'])(
     'does not count "%s" as a time',
@@ -294,6 +312,8 @@ describe('possible-name', () => {
     ['Mary Jane Watson left', 'Mary Jane Watson'],
     ["Jordan Smith's bag", "Jordan Smith's"],
     ['Zoë Müller left', 'Zoë Müller'],
+    ['Jordan Smith, Aisha left', 'Jordan Smith'],
+    ['They left with Dr. Jones. Jordan Smith stayed', 'Jordan Smith'],
   ])('flags: %s', (text, excerpt) => {
     expect(flagged(`${AT}${text}.`, 'possible-name')).toEqual([excerpt]);
   });
@@ -302,6 +322,9 @@ describe('possible-name', () => {
     'Pupil A left',
     'JS and AB left',
     'Mr Jones Smith left',
+    'Mr. Jones Smith left',
+    'It was Mrs. Jones Smith',
+    "Monday's Phonics ran late",
     'Jordan, Smith left',
     'On Monday Maths ran',
   ])('accepts: %s', (text) => {
@@ -500,6 +523,10 @@ describe('possible-name on school words', () => {
     'Key Stage Two left',
     'First Aid was given',
     'Sports Day',
+    'Boys Toilets',
+    'Wet Play',
+    'Reading Corner',
+    'Parents Evening',
   ])('accepts: %s', (text) => {
     expect(named(`At 10:15 ${text}.`)).toEqual([]);
   });

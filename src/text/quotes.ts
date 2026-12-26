@@ -128,7 +128,7 @@ function marksIn(text: string, paragraph: Span): Mark[] {
 }
 
 /**
- * Index of the mark closing `marks[from]`, or -1.
+ * Index of the mark closing the single mark `marks[from]`, or -1.
  *
  * Nested quotes of the same family are counted, and nesting that never balances
  * is -1, so a forgotten outer mark is reported and not guessed at.
@@ -138,7 +138,7 @@ function marksIn(text: string, paragraph: Span): Mark[] {
  * Where there is a choice, a closer that would cut a quote of the other family
  * in half is passed over.
  */
-function findCloser(marks: readonly Mark[], from: number, family: Family): number {
+function findCloser(marks: readonly Mark[], from: number): number {
   let depth = 1;
   let crossing = 0;
   let pending = -1;
@@ -148,7 +148,7 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
     const mark = marks[index] as Mark;
     if (mark.direction === 'apostrophe') continue;
 
-    if (mark.family !== family) {
+    if (mark.family !== 'single') {
       if (mark.direction === 'open') crossing += 1;
       else if (crossing > 0) crossing -= 1;
     } else if (mark.direction === 'open') {
@@ -164,6 +164,24 @@ function findCloser(marks: readonly Mark[], from: number, family: Family): numbe
     }
   }
   return pending === -1 ? pendingCrossed : pending;
+}
+
+/**
+ * What `findCloser` gives for a double mark, for every mark at once: entry `n` is the closer of a quotation
+ * whose first mark inside is `n`. Double marks are never apostrophes, so pairing them only takes counting.
+ * Single marks can cut into many double quotations, and searching from each of them would cost quadratic time.
+ */
+function doubleClosers(marks: readonly Mark[]): Int32Array {
+  const closers = new Int32Array(marks.length + 2).fill(-1);
+  for (let index = marks.length - 1; index >= 0; index -= 1) {
+    const mark = marks[index] as Mark;
+    const after = closers[index + 1] ?? -1;
+    if (mark.family !== 'double') closers[index] = after;
+    else if (mark.direction !== 'open') closers[index] = index;
+    // A quotation inside is stepped over to whatever closes next after its own end.
+    else closers[index] = after === -1 ? -1 : (closers[after + 1] ?? -1);
+  }
+  return closers;
 }
 
 /**
@@ -232,9 +250,9 @@ function isPlain(text: string, mark: Mark): boolean {
   return glyphDirection(text.charAt(mark.offset)) === 'either';
 }
 
-function lastPossibleCloser(marks: readonly Mark[], family: Family): number {
+function lastPossibleCloser(marks: readonly Mark[]): number {
   return marks.findLastIndex(
-    (mark) => mark.family === family && (mark.direction === 'close' || mark.direction === 'either'),
+    (mark) => mark.family === 'single' && (mark.direction === 'close' || mark.direction === 'either'),
   );
 }
 
@@ -263,7 +281,7 @@ function quoteCutDouble(
   marks: readonly Mark[],
   from: number,
   closer: number,
-  lastDouble: number,
+  closers: Int32Array,
   paragraph: Span,
   quoted: Span[],
   unmatched: number[],
@@ -271,7 +289,7 @@ function quoteCutDouble(
   for (let index = from + 1; index < closer; index += 1) {
     const mark = marks[index] as Mark;
     if (mark.family !== 'double' || mark.direction === 'close') continue;
-    const end = index < lastDouble ? findCloser(marks, index, 'double') : -1;
+    const end = closers[index + 1] ?? -1;
     if (end === -1) {
       unmatched.push(mark.offset);
       const start = mark.direction === 'either' ? paragraph.start : mark.offset;
@@ -295,10 +313,8 @@ function scanParagraph(
 ): Carried {
   const marks = marksIn(text, paragraph);
   // Precomputed so that many unmatched openers cannot cause a quadratic search.
-  const lastCloser = {
-    single: lastPossibleCloser(marks, 'single'),
-    double: lastPossibleCloser(marks, 'double'),
-  };
+  const lastSingle = lastPossibleCloser(marks);
+  const closers = doubleClosers(marks);
 
   // Elisions before this index are inside speech already found, or have nothing to
   // close them. This stops a run of them searching the same marks again and again.
@@ -336,10 +352,12 @@ function scanParagraph(
       continue;
     }
 
-    const searchable = index < lastCloser[mark.family];
+    const searchable = index < lastSingle;
     let closer = -1;
-    if (searchable && !mark.elision) {
-      closer = findCloser(marks, index, mark.family);
+    if (mark.family === 'double') {
+      closer = closers[index + 1] ?? -1;
+    } else if (searchable && !mark.elision) {
+      closer = findCloser(marks, index);
     } else if (searchable && index >= settledElisionsBefore) {
       const { clear, ambiguous, stop, stepped } = findElisionCloser(marks, index);
       const last = clear === -1 ? ambiguous : clear;
@@ -365,7 +383,7 @@ function scanParagraph(
       quoted.push({ start: mark.offset, end: end + 1 });
       if (mark.family === 'single') {
         loose = looseQuotation(text, mark.offset, end);
-        quoteCutDouble(marks, index, closer, lastCloser.double, paragraph, quoted, unmatched);
+        quoteCutDouble(marks, index, closer, closers, paragraph, quoted, unmatched);
       }
       index = closer;
     } else if (!mark.elision) {

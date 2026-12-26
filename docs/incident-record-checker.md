@@ -24,7 +24,6 @@ to spare, probably on a phone. They have never heard of a linter.
 - A clean result says "Nothing stood out", never that the record is good.
 - It says that nobody with safeguarding experience has checked the advice yet. Take that sentence out only
   when somebody has.
-
 - Above the box: if you are worried about a child, tell your safeguarding lead now.
 - It never asks for a child's account to be reworded, or for a feeling or an opinion to be deleted. It asks what
   the writer saw or heard. This follows Keeping children safe in education 2026 (paragraph 558 and Annex B), read by
@@ -43,7 +42,7 @@ itself.
 
 ## Phone quality
 
-- Designed at 390 px wide. Nothing scrolls sideways at 320 px, or with text at 150%.
+- Designed at 390 px wide. Nothing scrolls sideways at 320 px, or with text at 200%.
 - Every button is at least 44 px high, with a pressed state and a visible focus ring.
 - Typing in the box does not make an iPhone zoom in. The notch and the home bar cover nothing.
 - "Check my write-up" puts the keyboard away and moves to the results.

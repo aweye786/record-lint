@@ -310,3 +310,8 @@ describe('marks as phones and word processors really produce them', () => {
     expect(flagged(text.replaceAll('\n', '\r\n'), 'judgement-word')).toEqual(['rude']);
   });
 });
+
+it('protects a double quotation that a pair of single marks cuts into, with more quotations inside', () => {
+  expect(masked(`'a "b' c "d" e" f rude`)).toMatch(/^#+ f rude$/);
+  expect(masked(`'a "b" c' d rude`)).toBe('######### d rude');
+});

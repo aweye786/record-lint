@@ -52,8 +52,8 @@ const CONCRETE_TIMES: readonly RegExp[] = [
   ),
   /(?<![\d.:])(?:1[0-2]|0?[1-9])(?:[.:]?[0-5]\d)? ?[ap]\.?m(?![\p{L}])/iu,
   /\bat (?:around |about |approx\.? |approximately )?(?:[01]\d|2[0-3])[0-5]\d\b|\b(?:[01]\d|2[0-3])[0-5]\d ?(?:hrs|hours)\b/iu,
-  /\btime ?[:-]? ?(?:[01]?\d|2[0-3])[0-5]\d\b/iu,
-  /\bo['’]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
+  /\btime(?: of (?:the )?incident)? ?[:-]? ?(?:[01]?\d|2[0-3])[0-5]\d\b/iu,
+  /\bo['’ ]?clock\b|\b(?:noon|midday|midnight)\b|\b(?:1[0-2]|[1-9]) ?-?ish\b/iu,
   new RegExp(`\\b(?:half|quarter|1/4)[ -](?:past|to)[ -](?:${HOUR}|\\d{1,2})\\b`, 'iu'),
   new RegExp(`\\bhalf[ -]${HOUR}\\b${NOT_UNIT}`, 'iu'),
   new RegExp(`\\b${MINUTES} past ${HOUR}\\b${NOT_UNIT}`, 'iu'),
@@ -89,6 +89,8 @@ const CONCRETE_TIMES: readonly RegExp[] = [
     `${NOT_A_LANGUAGE}\\b(?:in|during|before|after|(?:start|end|middle) of) ${WHOSE}${SUBJECT}\\b${NOT_A_LESSON}`,
     'iu',
   ),
+  // "In reading, he left", but not "in reading the note he found".
+  /\b(?:(?:in|during|after|before) tutor|(?:in|during) reading)(?= ?(?:[,.;:)\n]|$)| (?:pupil|he|she|they|i|we|lesson|time) )/iu,
 ];
 
 /** Notes often open a line with the time. These need the line breaks. */

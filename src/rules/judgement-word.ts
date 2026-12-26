@@ -1,23 +1,23 @@
 import type { Sentence } from '../text/document.js';
-import { JUDGEMENT_WORDS, type JudgementEntry } from './judgement-words.js';
+import { JUDGEMENT_PATTERNS, type JudgementPattern } from './judgement-patterns.js';
+import { JUDGEMENT_WORDS } from './judgement-words.js';
 import { isNegated } from './negation.js';
 import { findPhrases, indexPhrases, spanOf, words, type Phrase } from './phrases.js';
 import { isPronoun, pupilReferenceLength } from './subjects.js';
 import type { Finding, Rule } from './types.js';
 
-interface Entry {
-  readonly kind: JudgementEntry['kind'] | 'custom';
-  readonly suggestion: string;
-  readonly literalBefore?: readonly string[];
-  readonly literalNear?: readonly string[];
-  readonly literalAfter?: readonly string[];
-  readonly literalEarlier?: readonly string[];
-  readonly followsObject?: boolean;
+interface Entry extends Omit<JudgementPattern, 'kind' | 'patterns'> {
+  readonly kind: JudgementPattern['kind'] | 'custom';
 }
 
-const BUILT_IN: readonly Phrase<Entry>[] = JUDGEMENT_WORDS.flatMap((entry) =>
-  entry.forms.map((form) => ({ words: words(form), value: entry })),
-);
+/** Where both tables hold a phrase, the row in the word list wins. */
+const BUILT_IN: readonly Phrase<Entry>[] = [
+  ...JUDGEMENT_WORDS.flatMap((entry) => entry.forms.map((form) => ({ words: words(form), value: entry }))),
+  // Patterns are plain lower case already. A test checks it.
+  ...JUDGEMENT_PATTERNS.flatMap((entry) =>
+    entry.patterns.map((pattern) => ({ words: [pattern], value: entry })),
+  ),
+];
 const BUILT_IN_INDEX = indexPhrases(BUILT_IN);
 
 const EXPLANATION: Record<Entry['kind'], string> = {
@@ -61,10 +61,27 @@ function isLiteral(sentence: Sentence, first: number, last: number, entry: Entry
   return literalEarlier.some((phrase) => ` ${earlier.join(' ')} `.includes(` ${phrase} `));
 }
 
+const CERTAINTIES = setOf('clearly obviously simply just really also still quite even');
+
+/** "Mum clearly doesn't care": whether the entry's subject stands before the match. */
+function hasItsSubject(sentence: Sentence, first: number, { onlyAfter }: Entry): boolean {
+  if (onlyAfter === undefined) return true;
+  let at = first - 1;
+  while (
+    at > first - 1 - NEAR &&
+    (HELPERS.has(normAt(sentence, at)) || CERTAINTIES.has(normAt(sentence, at)))
+  )
+    at -= 1;
+  return isJoined(sentence, at + 1) && onlyAfter.includes(normAt(sentence, at));
+}
+
 const TOPIC_NOUNS = setOf(
   'policy policies assembly lesson workshop book story poster leaflet unit training programme ' +
     'talk session time display rule rules subscale scale score scores item items questionnaire assessment ' +
     'checklist category categories column',
+);
+const PROVISION = setOf(
+  'plan plans support target targets assessment medication referral strategies intervention',
 );
 const GROUPS = setOf('group groups programme management support work strategies');
 const FILED = setOf('logged recorded coded categorised listed filed');
@@ -157,6 +174,13 @@ const ROLES = setOf('play plays played playing act acted acting role dressed pre
 /** The word comes from a story, a part in a play or a language task. */
 function isFromWork(sentence: Sentence, first: number): boolean {
   if (isLedBy(sentence, first, WORKS, ABOUT) || isLedBy(sentence, first, WORD_TASKS)) return true;
+  // "We discussed what makes a person selfish."
+  if (
+    /^(?:person|people|someone|somebody)$/.test(normAt(sentence, first - 1)) &&
+    isLedBy(sentence, first, TAUGHT)
+  ) {
+    return true;
+  }
   // "The word on the board was defiant."
   if (COPULAS.has(normAt(sentence, first - 1)) && isLedBy(sentence, first, WORD)) return true;
   // "Play an aggressive shopkeeper", "act as a stroppy teenager", but not "acting like".
@@ -171,6 +195,7 @@ function isFromWork(sentence: Sentence, first: number): boolean {
   return ROLES.has(normAt(sentence, at));
 }
 const WORD = setOf('word');
+const TAUGHT = setOf('discussed discussion discussing learned learnt explored');
 
 const DOCUMENTS = setOf(
   'ehcp ehcps ehc plan plans iep assessment profile psychologist paediatrician therapist clinician camhs ' +
@@ -218,6 +243,8 @@ function isTopic(sentence: Sentence, first: number, last: number): boolean {
   const link = normAt(sentence, at);
   if (link === 'on' || link === 'about') return TOPIC_NOUNS.has(normAt(sentence, at - 1));
   if (link === 'of') return normAt(sentence, at - 1) === 'risk';
+  // "Has a care plan for reckless behaviour".
+  if (link === 'for') return PROVISION.has(normAt(sentence, at - 1));
   if (link !== 'as' && link !== 'under') return false;
   // "Logged on the system as defiance".
   return sentence.slice(Math.max(0, at - 5), at).some(({ norm }) => FILED.has(norm));
@@ -247,7 +274,8 @@ const COPULAS = setOf("was were is are wasn't isn't had");
 
 const ANSWERS = setOf('no yes ok okay sorry');
 const PEOPLE = setOf(
-  'i we there everyone everybody someone somebody nobody people dad daddy mum mummy mom nan grandad ' +
+  "i'm you you're youre you've youve " +
+    'i we there everyone everybody someone somebody nobody people dad daddy mum mummy mom nan grandad ' +
     'stepdad stepmum brother sister uncle aunt auntie cousin parents staff',
 );
 const OPINION_HOLDERS = setOf('i we staff');
@@ -275,8 +303,17 @@ function isAdverbBeforeVerb(sentence: Sentence, at: number): boolean {
   );
 }
 
+const NOT_VERBS = setOf(
+  'a an the to just only purely simply solely merely in on for like as his her their my so very really quite no zero ' +
+    'without typical yet once again total sheer pure always',
+);
+/** "Loves the attention", "couldn't care less", but not "a pack of lies". */
+function startsWithVerb(sentence: Sentence, first: number, last: number): boolean {
+  return last > first && !NOT_VERBS.has(normAt(sentence, first));
+}
+
 /** Whether a clause with its own subject starts between a verb of saying and the match. */
-function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean {
+function hasNewSubject(sentence: Sentence, verb: number, first: number, last = first): boolean {
   let at = verb + 1;
   if (TELLING.has(normAt(sentence, verb))) {
     const listener = LISTENERS.has(normAt(sentence, at)) ? 1 : subjectLength(sentence, at);
@@ -301,7 +338,7 @@ function hasNewSubject(sentence: Sentence, verb: number, first: number): boolean
     if (length > 0 && at + length < first) return true;
     // "Told me he's horrible", "disclosed that her stepdad lashed out".
     const isContracted = /'(?:s|re|d|ve|ll)$/.test(normAt(sentence, at));
-    const isVerb = normAt(sentence, first).endsWith('ed');
+    const isVerb = normAt(sentence, first).endsWith('ed') || startsWithVerb(sentence, first, last);
     if (length > 0 && at + length === first && (isContracted || isVerb)) return true;
     // "Said dad deliberately burned him": the adverb comes straight after the subject.
     if (length > 0 && at + length === first && isAdverbBeforeVerb(sentence, first)) return true;
@@ -329,11 +366,13 @@ function isToldToStop(sentence: Sentence, verb: number, first: number): boolean 
     .some(({ norm }, index, rest) => norm === 'to' && rest[index + 1]?.norm === 'stop');
 }
 
+const STILL = /^(?:is|are|has|does|isn't|aren't|doesn't|hasn't)$/;
+
 /**
  * The word is part of what somebody else said, reported without quotation marks: "he said it was
  * deliberate", "asked whether it was deliberate". Rewording it would change what was said.
  */
-function isReported(sentence: Sentence, first: number, followsObject = false): boolean {
+function isReported(sentence: Sentence, first: number, last: number, followsObject = false): boolean {
   /** Where an "and" that may join two reported actions was passed. */
   let joinedAt = -1;
   // "According to Pupil B, he did it on purpose."
@@ -346,7 +385,9 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
   }
   for (let at = first - 1; at >= Math.max(0, first - REACH) && isJoined(sentence, at + 1); at -= 1) {
     const word = normAt(sentence, at);
-    if (word === 'and' && followsObject && joinedAt === -1 && subjectLength(sentence, at + 1) === 0) {
+    // "Said his ex is a liar and is only doing it to spite him": still in the present, so still the account.
+    if (word === 'and' && STILL.test(normAt(sentence, at + 1))) continue;
+    if (word === 'and' && joinedAt === -1 && subjectLength(sentence, at + 1) === 0) {
       joinedAt = at;
       continue;
     }
@@ -356,6 +397,9 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
     if (joinedAt !== -1) {
       // "He said Pupil B came over and pushed him on purpose": Pupil B did both. In "he said he was
       // going and deliberately pushed him", the second half may be the writer's, so it is checked.
+      // "Pupil A told Pupil B to go away and was rude" names a listener.
+      const toPupil = TELLING.has(word) && !LISTENERS.has(normAt(sentence, at + 1));
+      if (toPupil && !followsObject) return false;
       if (SAYING.has(word) || TELLING.has(word)) return namesPupil(sentence, at, joinedAt);
       continue;
     }
@@ -377,7 +421,8 @@ function isReported(sentence: Sentence, first: number, followsObject = false): b
     }
     // "I felt he was rude" is still the writer's opinion.
     const feeling = FEELING.has(word) && !OPINION_HOLDERS.has(normAt(sentence, at - 1));
-    if ((SAYING.has(word) || TELLING.has(word) || feeling) && hasNewSubject(sentence, at, first)) return true;
+    if ((SAYING.has(word) || TELLING.has(word) || feeling) && hasNewSubject(sentence, at, first, last))
+      return true;
   }
   return false;
 }
@@ -433,6 +478,10 @@ function carriesOn(sentence: Sentence, first: number, last: number): boolean {
   return between.every((word) => ADVERBS.has(word)) && !VERB_ENDING.test(normAt(sentence, last));
 }
 
+const HARM_AT_HOME = setOf(
+  'angry drunk drinking violent aggressive horrible shouting fighting hit hurt scared',
+);
+
 /**
  * "Told me that his uncle was violent and horrible to him": what a child says about their family is
  * the last thing to reword, so the account runs on past "and" and commas.
@@ -459,6 +508,8 @@ function isFamilyAccount(sentence: Sentence, first: number, last: number): boole
     const isRelativeNow =
       FAMILY.has(normAt(sentence, verb - 1)) &&
       sentence.slice(clause, first).some(({ norm }) => norm === 'is' || norm === 'are');
+    // "Said her dad was angry and lashed out at her", but not "said his mum was coming and stormed off".
+    if (named && sentence.slice(at, first).some(({ norm }) => HARM_AT_HOME.has(norm))) return true;
     if (named || familyInClause || isRelativeNow) return carriesOn(sentence, first, last);
     // "She told me she was scared and he was violent": a pupil's account, though not of family.
     if (
@@ -522,14 +573,17 @@ export const judgementWord: Rule = {
 
     const findings: Finding[] = [];
     for (const sentence of document.sentences) {
+      const inSentence: Finding[] = [];
+      const needingCompany: Finding[] = [];
       for (const { first, last, value } of findPhrases(sentence, index)) {
         if (
+          !hasItsSubject(sentence, first, value) ||
           isLiteral(sentence, first, last, value) ||
           isTopic(sentence, first, last) ||
           describesOther(sentence, first, last) ||
           isFromWork(sentence, first) ||
           isNegated(sentence, first, value.followsObject) ||
-          isReported(sentence, first, value.followsObject) ||
+          isReported(sentence, first, last, value.followsObject) ||
           isFamilyAccount(sentence, first, last) ||
           isLabelledOpinion(sentence, first) ||
           isNameCalled(sentence, first, last)
@@ -541,12 +595,13 @@ export const judgementWord: Rule = {
           .slice(first, last + 1)
           .map((token) => token.raw)
           .join(' ');
-        findings.push({
+        (value.needsCompany === true ? needingCompany : inSentence).push({
           ...span,
           message: `"${found}" ${EXPLANATION[value.kind]}.`,
           suggestion: value.suggestion,
         });
       }
+      findings.push(...inSentence, ...(inSentence.length > 0 ? needingCompany : []));
     }
     return findings;
   },

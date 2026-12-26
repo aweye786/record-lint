@@ -131,6 +131,17 @@ describe('the page script', () => {
   });
 });
 
+describe('the notes', () => {
+  it('start with their number, for people who move by headings, and use curly marks', () => {
+    byId('record').value = 'At 10:15 Pupil A was rude. Pupil A was defiant.';
+    byId('names').fire('change');
+    const notes = textOf(byId('findings'));
+    expect(notes).toMatch(/Note 1: +Opinion word[\s\S]*Note 2: +Opinion word/);
+    expect(notes).toContain('“rude”');
+    expect(notes).not.toContain('"');
+  });
+});
+
 describe('the notice for a browser that cannot run the script', () => {
   const notice = /<p\b[^>]*\bid="starting"[^>]*>([\s\S]*?)<\/p>/.exec(html);
 

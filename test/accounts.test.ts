@@ -1,4 +1,6 @@
 /** A child's account must never be marked for rewording. Every sentence is invented. */
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { lint } from '../src/lint.js';
@@ -110,6 +112,7 @@ describe('somebody else telling it, however it is put', () => {
 it('leaves a record of not wanting to live alone', () => {
   for (const text of [
     'Pupil A did not want to be here any more.',
+    'Pupil A wanted to not be here any more.',
     'Pupil A wanted to take his own life.',
     'Pupil A felt like killing himself.',
   ]) {
@@ -151,4 +154,42 @@ it.each(['Mum rang and', 'Per', 'Statement from', 'Pupil A said', 'let me know',
 
 it('copes with one enormous sentence', () => {
   expect(() => lint(`JS. ${'a '.repeat(200_000)}`)).not.toThrow();
+});
+
+/**
+ * Invented write-ups, one on each line, labelled before the rules were run on them. {Braces} hold the writer's
+ * own opinion, which should be marked. Nothing else should be, because somebody else said it. A line that
+ * starts with "~" is a known mistake, and its test says so if it is ever put right.
+ */
+describe('invented write-ups with accounts in them', () => {
+  const lines = readFileSync(new URL('accounts-corpus.txt', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => line !== '' && !line.startsWith('#'));
+
+  const check = (line: string): void => {
+    const source = line.replaceAll('\\n', '\n');
+    const text = source.replaceAll(/[{}]/g, '');
+    const opinions = [...source.matchAll(/\{([^}]*)\}/g)].map((match, index) => {
+      const start = match.index - 2 * index;
+      return { start, end: start + (match[1] ?? '').length };
+    });
+    const marks = lint(text, { rules: { 'vague-time': 'off' } })
+      .filter(({ ruleId }) => ruleId !== 'unmatched-quote')
+      .map(({ range }) => ({ start: range.offset, end: range.offset + range.length }));
+    const meet = (a: { start: number; end: number }, b: { start: number; end: number }): boolean =>
+      a.start < b.end && b.start < a.end;
+    expect(marks.filter((mark) => !opinions.some((opinion) => meet(mark, opinion)))).toEqual([]);
+    expect(opinions.filter((opinion) => !marks.some((mark) => meet(mark, opinion)))).toEqual([]);
+  };
+
+  it.each(lines.filter((line) => !line.startsWith('~')))('%s', check);
+  it.fails.each(lines.filter((line) => line.startsWith('~')).map((line) => line.slice(2)))(
+    'known: %s',
+    check,
+  );
+});
+
+it('does not take the speaker of the next quotation for the end of an account', () => {
+  expect(found('Pupil A was rude, he said "no" and left.')).toEqual(['rude']);
+  expect(found('The office was rude to him, he said.')).toEqual([]);
 });

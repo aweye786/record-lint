@@ -66,6 +66,17 @@ describe('the built playground', () => {
     expect(read('site/style.css')).not.toMatch(/url\(|@import/);
   });
 
+  it('keeps the style rules that large text and high zoom need', () => {
+    const css = read('site/style.css');
+    const rule = (selector: string): string => css.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
+    // The tick box shrank to half its size next to a label on two lines.
+    expect(rule('.option input')).toContain('flex: none');
+    // As a block, a link on two lines pushed its full stop to the next line.
+    expect(rule('footer a')).not.toContain('inline-block');
+    // At 400% the question was scrolled out of sight above its answers.
+    expect(css).toContain('@media (max-height: 16rem)');
+  });
+
   it('asks the browser not to keep, check or complete the write-up', () => {
     const box = /<textarea[^>]*>/.exec(html)?.[0];
     // Without autocomplete="off" the text was found in the browser's session files on disk.

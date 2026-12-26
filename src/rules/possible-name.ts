@@ -5,6 +5,9 @@ import type { Finding, Rule } from './types.js';
 const NAME_LIKE = /^\p{Lu}(?=[\p{L}\p{M}'’]*\p{Ll})[\p{L}\p{M}'’]+$/u;
 const TITLES = new Set(['mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'sir', 'prof', 'rev']);
 
+/** "Mr. Jones": the full stop ends the sentence, so the title is not among its words. */
+const DOTTED_TITLE = /(?<!\p{L})(?:mrs?|ms|mx|dr|prof|rev)\.\s?$/iu;
+
 /** Capitalised words that are common in records and are not parts of names. */
 const NOT_NAMES = new Set(
   (
@@ -18,6 +21,7 @@ const NOT_NAMES = new Set(
     'room block hall library canteen playground corridor office unit centre school academy college ' +
     'period lesson break lunch registration assembly ' +
     'mr mrs ms miss mx dr sir st saint ' +
+    'boys girls toilet toilets wet play reading club corner plan parents evening ' +
     'pupils students children lunchtime playtime breaktime key stage aid term team sports pastoral reception ' +
     'one two three four five six seven eight nine ten eleven twelve ' +
     'behaviour incident record log report action note time date name'
@@ -45,9 +49,14 @@ export const possibleName: Rule = {
         // "Jean-Paul Smith": the words joined to the first by hyphens belong to it.
         let start = index;
         while (sentence[start]?.joiner === 'hyphen' && isCandidate(sentence[start - 1])) start -= 1;
-        if (!TITLES.has(sentence[start - 1]?.norm ?? '')) {
+        const from = (sentence[start] as Token).start;
+        const isTitled =
+          start === 0
+            ? DOTTED_TITLE.test(document.visible.slice(Math.max(0, from - 8), from))
+            : TITLES.has(sentence[start - 1]?.norm ?? '');
+        if (!isTitled) {
           findings.push({
-            start: (sentence[start] as Token).start,
+            start: from,
             end: (sentence[last] as Token).end,
             // The message deliberately does not repeat the words.
             message: 'This may be a full name.',

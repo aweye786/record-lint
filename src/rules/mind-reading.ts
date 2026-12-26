@@ -17,7 +17,8 @@ const set = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 export const EMOTIONS: readonly string[] = (
   'angry upset frustrated anxious jealous bored annoyed furious scared frightened worried embarrassed ' +
   'irritated agitated stressed overwhelmed cross enraged livid fuming seething unhappy sad disappointed ' +
-  'nervous terrified petrified humiliated ashamed miserable gutted devastated'
+  'nervous terrified petrified humiliated ashamed miserable gutted devastated resentful bitter offended insulted ' +
+  'irate peeved narked miffed lonely homesick heartbroken disgusted mortified remorseful insecure'
 ).split(' ');
 const EMOTION_SET = new Set(EMOTIONS);
 
@@ -35,7 +36,7 @@ const CHAIN_REACH = 8;
  */
 const ADVERBS = set(
   'clearly obviously evidently just really then also so very definitely now still quite extremely ' +
-    'deliberately increasingly more only too',
+    'deliberately increasingly more only too secretly genuinely actually desperately simply always still',
 );
 
 const PROVOCATIONS = [
@@ -44,14 +45,63 @@ const PROVOCATIONS = [
   ...['cause a fight', 'start a fight'],
 ];
 
+/** Being corrected, or losing: "didn't like being told no". Noise or touch may be a need, so they are left out. */
+const SETBACKS = [
+  ...['told', 'asked', 'corrected', 'challenged', 'wrong', 'ignored', 'moved', 'beaten', 'questioned'].map(
+    (what) => `being ${what}`,
+  ),
+  ...['losing', 'having to', 'the fact', 'that i', 'that he', 'that she', 'that they', 'it when', 'the idea'],
+];
+/** What a pupil is said to have enjoyed: "enjoyed upsetting the others", but not "enjoyed his lunch". */
+const UNKINDNESS = (
+  'upsetting annoying winding hurting causing scaring intimidating humiliating teasing provoking bullying pushing ' +
+  'getting making seeing watching disrupting arguing bossing'
+).split(' ');
+const NOT = ["didn't", 'didnt', 'did not', "doesn't", 'doesnt', 'does not', "don't", 'dont', 'do not'];
+const CANNOT = ["couldn't", 'couldnt', 'could not', "can't", 'cant', 'cannot'];
+const pairs = (first: readonly string[], second: readonly string[]): string[] =>
+  first.flatMap((start) => second.map((end) => `${start} ${end}`));
+
 /** Claims that follow the pupil directly. */
 const STATES: readonly string[] = [
   ...['wanted', 'wants', 'intended', 'intends', 'meant to', 'means to', 'thought', 'thinks'],
-  ...['want', 'care', 'think'].flatMap((verb) =>
-    ["didn't", 'didnt', 'did not', "doesn't", 'doesnt', 'does not', "don't", 'dont', 'do not'].map(
-      (negated) => `${negated} ${verb}`,
+  ...pairs(NOT, [
+    'really want',
+    'even want',
+    'really care',
+    'even care',
+    'want',
+    'care',
+    'think',
+    ...SETBACKS.map((what) => `like ${what}`),
+  ]),
+  ...pairs(
+    CANNOT,
+    pairs(
+      ['handle', 'cope with', 'stand', 'bear', 'accept', 'take', 'deal with'],
+      [...SETBACKS, 'no for an answer'],
     ),
   ),
+  ...pairs(['enjoyed', 'enjoys', 'loved', 'loves', 'likes', 'liked'], UNKINDNESS),
+  ...pairs(['finds it', 'found it'], ['funny', 'hilarious', 'amusing', 'fun to']),
+  ...['resented', 'resents', 'regretted', 'regrets', 'hoped to', 'hoped that', 'despises', 'despised'],
+  ...pairs(
+    ['felt', 'feels'],
+    ['sorry for himself', 'sorry for herself', 'sorry for themselves', 'hard done by'],
+  ),
+  ...pairs(
+    ['felt', 'feels'],
+    pairs(
+      ['he', 'she', 'they'],
+      ['had been', 'was being', 'were being', 'should have', 'should be', 'deserved'],
+    ),
+  ),
+  ...pairs(['feels'], ['that', 'like', 'threatened', 'guilty', 'left out', 'picked on']),
+  ...pairs(
+    ['expected', 'expects'],
+    ['everyone', 'everybody', 'everything', 'people', 'others', 'special', 'me to', 'staff to'],
+  ),
+  ...['misses his mum', 'misses her mum', 'misses his dad', 'misses her dad'],
   // "Knew the answer" can be observed. "Knew it was wrong" cannot.
   ...['knew', 'knows'].flatMap((verb) =>
     [
@@ -68,6 +118,11 @@ const STATES: readonly string[] = [
         'it would',
         'this was',
         'better',
+        'fine well',
+        'damn well',
+        'very well',
+        'perfectly well',
+        'the consequences',
       ],
       ...['exactly', 'full well', 'what he', 'what she', 'what they', 'the rule', 'the rules'],
     ].map((object) => `${verb} ${object}`),
@@ -91,6 +146,22 @@ const CONTINUATIONS: readonly string[] = [
   ],
   ...['attention', 'a reaction', 'a fight', 'trouble'].map((aim) => `looking for ${aim}`),
   ...PROVOCATIONS.map((verb) => `trying to ${verb}`),
+  ...['desperate', 'itching', 'dying', 'hoping', 'plotting', 'planning'].map((state) => `${state} to`),
+  ...[
+    'hoping for',
+    'hoping i',
+    'hoping that',
+    'hoping we',
+    'hoping he',
+    'hoping she',
+    'hoping they',
+    'hoping someone',
+  ],
+  ...pairs(
+    ['pleased with', 'proud of', 'delighted with', 'feeling sorry for', 'embarrassed for'],
+    ['himself', 'herself', 'themselves'],
+  ),
+  ...pairs(['missing'], ['his mum', 'her mum', 'their mum', 'his dad', 'her dad', 'their dad']),
 ];
 /** Motives given after the action: "threw the chair out of frustration". */
 const MOTIVES: readonly string[] = [
@@ -168,8 +239,12 @@ function hasWithin(sentence: Sentence, from: number, pattern: RegExp): boolean {
 }
 
 const NOT_LIVING =
-  /^(?:to )?(?:(?:be )?(?:alive|dead|here)|live|exist|wake up|die|disappear|end (?:it|his|her|their)|take (?:his|her|their|his own|her own|their own) (?:own )?life)\b/;
+  /^(?:to )?(?:not )?(?:(?:be )?(?:alive|dead|here)|live|exist|wake up|die|disappear|end (?:it|his|her|their)|take (?:his|her|their|his own|her own|their own) (?:own )?life)\b/;
 const SELF_HARM = /^(?:killing|hurting|harming|cutting|ending|dying|jumping|not (?:living|being|waking))\b/;
+
+/** "Wanted to talk to me about her dad" is how a child asks to be heard. */
+const ASKING_TO_TELL =
+  /^to (?:tell|show|(?:talk|speak) (?:to|with)) (?:me|us|staff|someone|somebody|miss|mr|mrs|the ta)\b/;
 
 /** The next few words after a match, as plain text. */
 function following(sentence: Sentence, last: number): string {
@@ -191,12 +266,14 @@ function isObservable(sentence: Sentence, last: number): boolean {
   // "Wanted to know why" is a question that was asked, and so is a drink or the toilet.
   if (word === 'wanted' || word === 'wants') {
     return (
+      ASKING_TO_TELL.test(following(sentence, last)) ||
       (next === 'to' && /^(?:know|die|kill|harm|cut|end)$/.test(sentence[last + 2]?.norm ?? '')) ||
       // Never ask anyone to soften a record of self-harm.
       (next === 'to' && /sel(?:f|ves)$/.test(sentence[last + 3]?.norm ?? '')) ||
-      hasWithin(sentence, last, /^(?:toilet|loo|drink|water|plaster|tissue)$/)
+      hasWithin(sentence, last, /^(?:word|toilet|loo|drink|water|plaster|tissue)$/)
     );
   }
+  if (word === 'to') return hasWithin(sentence, last, /^(?:word|toilet|loo|drink|water|die)$/);
   if (word === 'bothered') return next === 'by';
   if (word === 'like') return hasWithin(sentence, last, /^(?:sick|faint)$/);
   if (word === 'he' || word === 'she' || word === 'they') return /^(?:can|could|may)$/.test(next);
@@ -297,7 +374,9 @@ function claimsIn(sentence: Sentence, adults: ReadonlySet<Token>): { first: numb
       const guarded = isGuarded(sentence, at);
       if (isPronoun(token) || !hasSubject) carried = !guarded;
       hasSubject = true;
-      if (guarded || modifiesAdult(sentence, at)) continue;
+      // "Friends of Pupil A were worried" is not about Pupil A.
+      const isOwner = /^(?:friends?|mates?|sister|brother)$/.test(sentence[at - 2]?.norm ?? '');
+      if (guarded || modifiesAdult(sentence, at) || (isOwner && sentence[at - 1]?.norm === 'of')) continue;
       const contracted = CONTRACTED_COPULA.test(token.norm);
       // "Pupil A, who was angry, left" and "the boy who wanted".
       const relative = sentence[at + length]?.norm === 'who' ? 1 : 0;

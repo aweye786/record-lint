@@ -2,16 +2,28 @@
 
 [![CI](https://github.com/aweye786/record-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/aweye786/record-lint/actions/workflows/ci.yml)
 
-A linter for school incident records, the behaviour log entries written by teachers and teaching
-assistants. It turns a few pieces of writing guidance, such as "describe actions, not character", into
-deterministic, tested checks: the same text always gives the same result, nothing leaves your machine, and
-words inside quotation marks are treated as what someone said and are not checked. The
-[cases where quote detection fails](docs/design.md#known-quoting-failures) are listed.
+**[Try the Incident Record Checker](https://aweye786.github.io/record-lint/)**: a page where school staff paste
+an incident write-up and see which words are opinion instead of fact. It works on a phone, with nothing to install.
 
-School staff can use it as a phone-friendly page, the
-**[Incident Record Checker](https://aweye786.github.io/record-lint/)**, with nothing to install.
+record-lint is the TypeScript library and command line tool behind that page. It turns a few pieces of writing
+guidance, such as "describe actions, not character", into tested checks that always give the same result for the
+same text.
 
-## Example
+- **Who it is for:** teachers, teaching assistants and lunchtime staff who write behaviour records. The library
+  and command line are for developers.
+- **What it leaves alone:** what somebody said. A child's words should stay as they were spoken, so when the code
+  cannot tell whose words they are, it leaves them alone. It does not always get this right, and the
+  [known failures](docs/design.md#known-quoting-failures) are listed.
+- **What it does not do:** it is not a safeguarding tool, it does not understand the text, it never rewrites it,
+  and it does not send it anywhere. Nobody with safeguarding experience has checked its advice yet.
+
+![The page with an invented example: "defiant", "He wanted" and "stormed out" are marked, and a note explains the first.](docs/images/checker.png)
+
+There are no runtime dependencies. The part worth reading first is the
+[quote scanner](src/text/quotes.ts), which decides what is speech when quotation marks and apostrophes are the same
+character. [docs/design.md](docs/design.md) explains the choices, what was measured and where it still goes wrong.
+
+## Example on the command line
 
 The record, which is invented:
 
@@ -49,8 +61,8 @@ examples/record.txt:1:82: error judgement-word: "stormed out" colours the action
 
 ## Install
 
-Running it needs Node 22 or later. There is no published package, so it is built from a clone, and
-installing the development tools needs Node 22.13 or later.
+Running it needs Node 22 or later. There is no published package, so it is built from a clone, which needs the
+development tools. Installing the development tools needs Node 22.13 or later.
 
 ```sh
 git clone https://github.com/aweye786/record-lint.git
@@ -72,8 +84,8 @@ node dist/cli/bin.js --rule possible-name --rule mind-reading=error record.txt
 Where `--rule` and `--disable` name the same rule, the later one wins.
 
 `npm link` puts it on your path as `record-lint`. Exit status is 0 when there are no errors (warnings are
-allowed), 1 when there are errors, and 2 for bad usage, an unreadable file or a report that could not be written. Input must be UTF-8 text; a
-file in another encoding, such as UTF-16, is refused.
+allowed), 1 when there are errors, and 2 for bad usage, an unreadable file or a report that could not be written.
+Input must be UTF-8 text; a file in another encoding, such as UTF-16, is refused.
 
 ### As a library
 
@@ -95,8 +107,7 @@ units. `line` and `column` are 1-based, with columns counted in code points.
 
 The [page](https://aweye786.github.io/record-lint/) is for school staff, on a phone or a computer. Paste a
 write-up, or try the invented example, and each word worth another look is highlighted, numbered and explained
-in plain language. It uses the default rules. A box, unticked to begin with, adds `possible-name`. Nobody with safeguarding experience has
-checked its advice yet. The spec is in [docs/incident-record-checker.md](docs/incident-record-checker.md).
+in plain language. It uses the default rules. A box, unticked to begin with, adds `possible-name`. The spec is in [docs/incident-record-checker.md](docs/incident-record-checker.md).
 
 It runs the same compiled modules as the command line; a test compares the two byte for byte. After the page
 has loaded it makes no requests and stores nothing. Its content security policy tells the browser to block
@@ -155,22 +166,18 @@ editor may keep their own history, which this tool cannot control.
 ## Speed
 
 On a cloud virtual machine (4 logical CPUs, Intel Xeon at 2.10 GHz, Node 22.24.0, Linux), `lint` took about
-290 microseconds for a record of 1,000 characters, roughly 3.6 million characters per second. This is the
+520 microseconds for a record of 1,000 characters, roughly 2 million characters per second. This is the
 median of 15 passes over 2,000 invented records after warm-up, with default rules, and excludes process
 start-up. Run `npm run bench` to measure your own.
 
 ## Development
-
-Installing the development tools needs Node 22.13 or later.
 
 ```sh
 npm ci
 npm run lint          # ESLint with type information
 npm run format:check  # Prettier
 npm run typecheck
-npm run build
-npm run build:site    # the Incident Record Checker, into site/
-npm test              # builds both first, then runs Vitest
+npm test              # builds dist/ and site/, then runs Vitest
 npm run bench
 ```
 
