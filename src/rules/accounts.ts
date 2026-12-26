@@ -1,6 +1,7 @@
 import type { Document, Sentence, Token } from '../text/document.js';
 import type { Span } from '../text/paragraphs.js';
 import {
+  askedIn,
   FINITE,
   hasTeller,
   headedBlock,
@@ -44,7 +45,9 @@ const HARM = setOf(
     'burned burnt burns bruise bruised bruises belt grabbed grabs locked locks chased followed follows attacked ' +
     'touched touches touching abused abuse drunk drinks drinking drugs high angry shouts shouting shouted ' +
     'screams scared frightened afraid terrified worried unsafe safe hate hates hated cries crying cried night bed ' +
-    'sleep sleeps slept hungry feeds fed alone police always never fighting fights fight died secret cuts',
+    'sleep sleeps slept hungry feeds fed alone police always never fighting fights fight died secret cuts ' +
+    // What somebody else sent a child is shown to staff, and not told.
+    'messages texts photos online',
 );
 const FEAR = setOf(
   'scared frightened afraid terrified worried hurt drunk drinking crying sad hid ashamed upset jealous angry',
@@ -65,6 +68,8 @@ interface Account {
   loose: boolean;
   /** Their own words, in which "I" is the teller: "Statement of Pupil X. I was in the line." */
   readonly verbatim: boolean;
+  /** An answer to the writer's question. */
+  readonly asked: boolean;
   /** Told by a grown-up, so that "he" is more likely the pupil whom it is about. */
   readonly byAdult: boolean;
   /** Told by somebody outside school, so that whatever happens in school is the writer's. */
@@ -74,7 +79,33 @@ interface Account {
   /** Everybody else in it. */
   readonly people: Set<Gender>;
   readonly pupils: Set<string>;
+  /** Somebody at home is in it, and no other child. */
+  isHome: boolean;
+  /** "He was drunk": more likely somebody else than the child who tells it. */
+  isOther: boolean;
+  /** Sentences in a row, in the past, in which nothing shows that it is still the account. */
+  unsupported: number;
+  /** Paragraph breaks passed since something last showed that. */
+  breaks: number;
 }
+
+const CLOSE = setOf('mate mates ex bf gf bff');
+
+/** After this many such sentences the writer is taken to be back. */
+const LONGEST = 6;
+/** Done to somebody, or said of a grown-up, and not of the child who tells it. */
+const DONE_TO = setOf(
+  'hit hits punched kicked smacked slapped pushed burned grabbed locked chased followed attacked touched ' +
+    'abused drunk drinking drugs high shouts shouting shouted screamed messages texts photos online',
+);
+/** What only a member of staff says of a child: a pupil does not tell anybody that "he was disruptive". */
+const OF_CONDUCT =
+  /\b(?:rude|rudely|defian(?:t|tly|ce)|disruptive|disrespectful|cocky|arrogant|argumentative|uncooperative|kicked off|stormed (?:out|off)|refused to listen)\b/;
+/** Not believing it, or waving it away. */
+const OF_THE_ACCOUNT =
+  /\b(?:attention|dramatic|drama queen|lying|lies|faking|making it up|putting it on|overreacting|manipulative)\b/;
+/** Lessons, where nobody from home is. */
+const LESSONS = setOf('lesson lessons class classroom assembly detention maths english science pe');
 
 function note(account: Account, clause: Sentence, isOpening: boolean): void {
   // "He shouted that he was going home" is how he said it.
@@ -86,6 +117,8 @@ function note(account: Account, clause: Sentence, isOpening: boolean): void {
   if (wantsAway) account.strong = true;
   for (const [at, token] of clause.entries()) {
     const word = relative(token.norm);
+    if (isRelative(word)) account.isHome = true;
+    if (DONE_TO.has(word) || isObjectPronoun(clause, at)) account.isOther = true;
     if (MEN.has(word)) account.people.add('he');
     else if (WOMEN.has(word)) account.people.add('she');
     else if (PLURALS.has(word) && !(isOpening && at < 4)) account.people.add('they');
@@ -93,6 +126,10 @@ function note(account: Account, clause: Sentence, isOpening: boolean): void {
     const gender = GENDER.get(word);
     if (isOpening && gender !== undefined) account.teller.add(gender);
     const person = personAt(clause, at);
+    // "Said her friend was nasty. She was rude": the friend, or the TA, may be "she".
+    if (!isOpening && (person?.kind === 'other' || person?.kind === 'adult' || CLOSE.has(word)))
+      account.people.add('any');
+    if (!isOpening && at > 0 && /^\p{Lu}\p{Ll}+$/u.test(token.raw)) account.isOther = true;
     if (person?.kind === 'pupil' && !isOpening && !account.tellers.has(person.name))
       account.pupils.add(person.name);
   }
@@ -107,17 +144,22 @@ function noteTeller(account: Account, sentence: Sentence, from: number): void {
   }
 }
 
-function accountFrom({ teller, loose = false, verbatim = false }: Opening): Account {
+function accountFrom({ teller, loose = false, verbatim = false, asked = false }: Opening): Account {
   return {
     strong: verbatim,
     loose,
     verbatim,
+    asked,
     byAdult: teller.kind === 'relative' || teller.kind === 'adult' || OUTSIDERS.test(teller.name),
     byOutsider: teller.kind === 'relative' || OUTSIDERS.test(teller.name),
     tellers: new Set(teller.kind === 'pupil' ? [teller.name] : []),
     teller: new Set(),
     people: new Set(),
     pupils: new Set(),
+    isHome: false,
+    isOther: false,
+    unsupported: 0,
+    breaks: 0,
   };
 }
 
@@ -198,7 +240,20 @@ function isWriterBack(clause: Sentence, account: Account, next: Sentence | undef
     (has(clause, SCHOOL) || clause.some(isTime) || isNext(clause))
   )
     return true;
+  if (isVerdict(clause, account)) return true;
+  // "Pupil A said his brother hit him. He was then rude to everyone in the lesson."
+  const isAboutHome = clause.some(
+    ({ norm: word }, at) =>
+      isRelative(word) || PERSONS.has(word) || HARM.has(word) || isObjectPronoun(clause, at),
+  );
+  const isInLesson = isPupil && !isPresent && has(clause, LESSONS) && !isAboutHome;
+  if (isInLesson && account.isHome && account.pupils.size === 0 && !account.verbatim) return true;
   if (account.strong) return false;
+  // "I asked what happened. Pupil B was horrible to him."
+  if (account.asked && subject?.kind === 'pupil' && !has(clause, SCHOOL)) return false;
+  // "A member of the public called. The boys were vile."
+  if (account.byOutsider && subject?.kind === 'pupil' && PLURALS.has(subject.name.toLowerCase()))
+    return false;
   // "This was unacceptable."
   if (norm(clause, 0) === 'this') return !clause.some((token) => isRelative(token.norm));
   if (isPresent) return false;
@@ -208,6 +263,38 @@ function isWriterBack(clause: Sentence, account: Account, next: Sentence | undef
     return has(clause, SCHOOL) || !(isEarlier || account.pupils.has(subject.name));
   if (subject?.kind !== 'pronoun') return false;
   return isTellerAgain(clause, account, next);
+}
+
+/**
+ * "She said she cut herself. She is a drama queen.", "He said he was hurt. He was clearly lying.": the writer on
+ * the child who has just told it. Only where nobody else could be meant.
+ */
+function isVerdict(clause: Sentence, account: Account): boolean {
+  if (account.verbatim || account.byAdult || account.pupils.size > 0 || account.people.has('any'))
+    return false;
+  if (mentionsOthers(clause)) return false;
+  const text = clause.map(({ norm: word }) => word).join(' ');
+  const isDoubt = OF_THE_ACCOUNT.test(text);
+  if (/^(?:it|this|that)$/.test(norm(clause, 0))) return isDoubt;
+  const pronoun = genderAtStart(clause);
+  if (subjectOf(clause)?.kind !== 'pronoun' || account.teller.size !== 1 || !account.teller.has(pronoun))
+    return false;
+  if (account.people.has(pronoun) || (account.isOther && account.people.size === 0)) return false;
+  return isDoubt || OF_CONDUCT.test(text);
+}
+
+/** Whether anything in the sentence shows that it is still what somebody told. */
+function isSupported(clause: Sentence): boolean {
+  return mentionsOthers(clause) || has(clause, HARM) || hasTeller(clause, clause.length);
+}
+
+/** Counts what has gone by without a sign of the account, and says whether that is enough to end it. */
+function hasRunOut(clause: Sentence, account: Account): boolean {
+  if (isSupported(clause)) {
+    account.unsupported = 0;
+    account.breaks = 0;
+  } else if (!has(clause, PRESENT)) account.unsupported += 1;
+  return account.unsupported > LONGEST;
 }
 
 /** "He then had a tantrum." */
@@ -259,12 +346,17 @@ function isTellerAgain(clause: Sentence, account: Account, next: Sentence | unde
 /** What an "and", "but" or "then" is followed by when the writer takes over: "said no and was rude". */
 const WRITER_VERB =
   /^(?:was|were|had|left|got|did|began|became|ran|went|threw|hit|told|said|still|just|continued|(?:\p{L}{2,}ed))$/u;
+const LEAVING = /^(?:stormed|left|ran|walked|went|threw|kicked|refused|was|had|then)$/;
 const JOINS = setOf('and but then so before while');
 
 /** The clause from `start` to `end`. "Told Pupil B his mum was late" is not about Pupil B. */
 function afterListener(sentence: Sentence, start: number, from: number, end: number): Sentence {
   const isTold = start === from && TELLING.has(norm(sentence, from - 1));
-  return sentence.slice(isTold ? start + (personAt(sentence, from)?.length ?? 0) : start, end);
+  if (!isTold) return sentence.slice(start, end);
+  // "Told the TA his mum was late".
+  const the = /^(?:the|a|an)$/.test(norm(sentence, from)) ? 1 : 0;
+  const listener = personAt(sentence, from) ?? personAt(sentence, from + the);
+  return sentence.slice(start + (listener === null ? 0 : listener.length + the), end);
 }
 
 /** Index in the sentence at which the writer takes over from the account that is open from `from` on. */
@@ -278,14 +370,24 @@ function endOfAccount(sentence: Sentence, from: number, account: Account, isOpen
     // "..., then she was rude to me".
     const isThen = pause && norm(sentence, at) === 'then';
     const person = personAt(sentence, isThen ? at + 1 : at);
-    if (person?.kind === 'writer' && !account.verbatim && !isListening(sentence.slice(at, at + 8))) return at;
+    // "Said the work was stupid and I was pathetic": nobody writes that about themselves.
+    const isAboutWriter = isJoined && /^(?:was|am)$/.test(norm(sentence, at + 1));
+    if (person?.kind === 'writer' && !account.verbatim && !isListening(sentence.slice(at, at + 8))) {
+      if (!isAboutWriter || !isOpening) return at;
+    }
     if (!isOpening) continue;
     // "Told the TA she was fat, which was cruel."
     if (pause && norm(sentence, at) === 'which') return at;
     // "He said he was busy and was rude", but not "said R came over and was rude".
     const verb = norm(sentence, at) === 'then' ? at + 1 : at;
+    // "States Mr B was aggressive and pushed him", but not "said Mr B was unfair and stormed out".
+    const isAdults = subject?.kind === 'adult' && !LEAVING.test(norm(sentence, verb));
     const isTellers =
-      !account.byAdult && !account.verbatim && subject?.kind !== 'pupil' && subject?.kind !== 'other';
+      !account.byAdult &&
+      !account.verbatim &&
+      !isAdults &&
+      subject?.kind !== 'pupil' &&
+      subject?.kind !== 'other';
     if (isJoined && isTellers && WRITER_VERB.test(norm(sentence, verb))) return at;
     if (person === null) continue;
     subject = person;
@@ -311,6 +413,9 @@ function isNewEntry(sentence: Sentence, gap: string, account: Account): boolean 
   if (breaks === 0) return false;
   if (/^\d/.test(sentence[0]?.raw ?? '') && isTime(sentence[0] as Token)) return true;
   if (breaks === 1) return false;
+  account.breaks += 1;
+  // A whole paragraph has gone by with no sign of the account.
+  if (account.breaks > 1 && !isSupported(sentence)) return true;
   const kind = subjectOf(sentence)?.kind;
   return account.verbatim || !(kind === 'relative' || kind === 'pronoun' || kind === 'other');
 }
@@ -349,11 +454,15 @@ export function continuedAccounts(document: Document): Span[] {
     }
     let from = 0;
     let isOpening = false;
-    if (label !== null || account === null || isWriterBack(sentence, account, sentences[number + 1])) {
+    const isOver =
+      account === null ||
+      isWriterBack(sentence, account, sentences[number + 1]) ||
+      hasRunOut(sentence, account);
+    if (label !== null || account === null || isOver) {
       // The writer's question, after which the account goes on.
       if (label === null && account !== null && isListening(sentence)) continue;
       const opening: Opening | null =
-        label ?? reportIn(sentence, visible) ?? tellingIn(sentence) ?? homeIn(sentence);
+        label ?? reportIn(sentence, visible) ?? tellingIn(sentence) ?? homeIn(sentence) ?? askedIn(sentence);
       // "She said all of them."
       const isMore = subjectOf(sentence)?.kind !== 'writer' && hasTeller(sentence, sentence.length);
       if (opening === null && account !== null && !account.loose && isMore) continue;

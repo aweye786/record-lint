@@ -1,4 +1,5 @@
 import { continuedAccounts } from './rules/accounts.js';
+import { harmSpans, isDismissing } from './rules/harm.js';
 import { RULES } from './rules/index.js';
 import { words } from './rules/phrases.js';
 import { isWord, parseDocument } from './text/document.js';
@@ -26,6 +27,9 @@ function isWithin(spans: readonly Span[], offset: number): boolean {
   }
   return (spans[low]?.start ?? Infinity) <= offset;
 }
+
+/** "She wanted" is followed by what was wanted: "attention". */
+const AFTER = 12;
 
 const SETTINGS: readonly string[] = ['off', 'warning', 'error'] satisfies RuleSetting[];
 
@@ -65,6 +69,7 @@ export function lint(text: string, options: LintOptions = {}): Diagnostic[] {
   const found: (Omit<Diagnostic, 'range' | 'excerpt'> & { start: number; end: number })[] = [];
 
   const accounts = continuedAccounts(document);
+  const harm = harmSpans(document);
 
   for (const rule of RULES) {
     const setting = rules[rule.id] ?? rule.defaultSetting;
@@ -72,6 +77,10 @@ export function lint(text: string, options: LintOptions = {}): Diagnostic[] {
     const severity: Severity = setting;
     for (const finding of rule.check(document, { extraWords })) {
       if (WORDING.includes(rule.id) && isWithin(accounts, finding.start)) continue;
+      // "Cut herself for attention" is reported, and "cut herself on purpose" is not.
+      if (WORDING.includes(rule.id) && isWithin(harm, finding.start)) {
+        if (!isDismissing(document.visible.slice(finding.start, finding.end + AFTER))) continue;
+      }
       found.push({ ...finding, ruleId: rule.id, severity });
     }
   }

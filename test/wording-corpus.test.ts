@@ -329,7 +329,7 @@ const AFTER_HOME = [
   'He told me his mum had written a note. This was [[unacceptable]].',
   'Pupil A said mum forgot his kit. He was [[stroppy]] in the changing room.',
   'Pupil A said his mum lets him have his phone. I said no. He was [[rude]].',
-  'Pupil A said his dad was outside. He was {{defiant}} and ran out of the lesson.',
+  'Pupil A said his dad was outside. He was [[defiant]] and ran out of the lesson.',
   'Pupil A said his mum was at work. He was [[rude]] and swore twice.',
   'Pupil A told me about his weekend. He [[was silly]] and being [[rude]] by the end.',
   'Pupil A said he had to go home. He was [[aggressive]] and pushed the door into my arm.',

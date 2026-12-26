@@ -182,7 +182,7 @@ Told him to move at 11.10. He was {rude}.
 Pupil J asked for help. I went over at 10.30. She was {rude} about my handwriting.
 TA said it was time to go in at 1.00. Pupil K {refused to listen}.
 Pupil L says he is vegetarian. The kitchen gave him pasta at 12.10. He was {ungrateful}.
-Pupil M said her friend was away. She worked alone until 10.00 and then she was {disruptive}.
+~ Pupil M said her friend was away. She worked alone until 10.00 and then she was {disruptive}.
 I said I would ring home. He laughed at 2.30. He was being {arrogant}.
 The boys told me the score at 12.55. They were {rude} to the supervisor when the bell went.
 Pupil N said hello to me at 8.45. He was {cheeky} about my tie.
@@ -327,7 +327,7 @@ The complaint from flat 4 is that our pupils are always on the stairs and are ab
 Pupil J explained the drawing to me. The red one is his dad. He is angry. The small one is him. 9.20.
 Dad would like it recorded that he finds the policy ridiculous and that staff have been dismissive. 4.30.
 Pupil K told me she had been called pathetic in the group chat. The chat is run by L. L is nasty to everyone in it. 1.45.
-~ A member of the public rang at 3.45. Some of our pupils were being threatening to the bus driver. One boy was vile to a lady with a pram.
+A member of the public rang at 3.45. Some of our pupils were being threatening to the bus driver. One boy was vile to a lady with a pram.
 Student teacher's note, P5: Pupil M was disruptive, he refused to listen to me and he kept messing about with the blinds.
 Pupil N's older cousin says N was lying about it to staff because he was scared of being blamed. 2.35.
 I was approached by Pupil O at 10.50. O said the prefect was arrogant and pushed in front on purpose.
