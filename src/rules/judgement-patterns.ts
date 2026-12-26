@@ -38,17 +38,22 @@ const SLOTS: Readonly<Record<string, string>> = {
   isnot: "wasn't|wasnt|was not|isn't|isnt|is not|weren't|werent|were not|aren't|arent|are not",
 };
 
-/** Every phrase that a pattern stands for. */
+const CHOICE = /\([^)]*\)|\{\w+\}/u;
+
+/** The pattern once for each option of its first choice, or `null` if it has no choice left. */
+export function openFirstChoice(pattern: string): string[] | null {
+  const choice = CHOICE.exec(pattern);
+  if (choice === null) return null;
+  const inside = choice[0].slice(1, -1);
+  const options = choice[0].startsWith('(') ? inside : (SLOTS[inside] ?? '');
+  const before = pattern.slice(0, choice.index);
+  const after = pattern.slice(choice.index + choice[0].length);
+  return options.split('|').map((option) => before + option + after);
+}
+
+/** Every phrase that a pattern stands for. There are tens of thousands, so only the tests ask for them all. */
 export function expand(pattern: string): string[] {
-  const choices = pattern.split(/(\([^)]*\)|\{\w+\})/u).map((part) => {
-    if (part.startsWith('(')) return part.slice(1, -1).split('|').flatMap(expand);
-    if (part.startsWith('{')) return (SLOTS[part.slice(1, -1)] ?? '').split('|');
-    return [part];
-  });
-  return choices.reduce<string[]>(
-    (starts, options) => starts.flatMap((start) => options.map((option) => start + option)),
-    [''],
-  );
+  return openFirstChoice(pattern)?.flatMap(expand) ?? [pattern];
 }
 
 const list = (words: string): string[] => words.split(' ');

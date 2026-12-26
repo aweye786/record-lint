@@ -1,5 +1,5 @@
 import type { Sentence } from '../text/document.js';
-import { expand, JUDGEMENT_PATTERNS, type JudgementPattern } from './judgement-patterns.js';
+import { JUDGEMENT_PATTERNS, type JudgementPattern } from './judgement-patterns.js';
 import { JUDGEMENT_WORDS } from './judgement-words.js';
 import { isNegated } from './negation.js';
 import { findPhrases, indexPhrases, spanOf, words, type Phrase } from './phrases.js';
@@ -13,12 +13,9 @@ interface Entry extends Omit<JudgementPattern, 'kind' | 'patterns'> {
 /** Where both tables hold a phrase, the row in the word list wins. */
 const BUILT_IN: readonly Phrase<Entry>[] = [
   ...JUDGEMENT_WORDS.flatMap((entry) => entry.forms.map((form) => ({ words: words(form), value: entry }))),
+  // Patterns are plain lower case already. A test checks it.
   ...JUDGEMENT_PATTERNS.flatMap((entry) =>
-    entry.patterns.flatMap(expand).map((form) => ({
-      // Patterns are plain lower case already. A test checks it, and it halves the time to start.
-      words: form.split(' ').filter((word) => word !== ''),
-      value: entry,
-    })),
+    entry.patterns.map((pattern) => ({ words: [pattern], value: entry })),
   ),
 ];
 const BUILT_IN_INDEX = indexPhrases(BUILT_IN);

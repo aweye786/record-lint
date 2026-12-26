@@ -1,7 +1,9 @@
 /** Multi-word matching over tokens, on whole words only. */
 import { normalise, type Sentence, type Token } from '../text/document.js';
+import { openFirstChoice } from './judgement-patterns.js';
 
 export interface Phrase<T> {
+  /** Lower case words, or a whole pattern from judgement-patterns.ts as one item. */
   readonly words: readonly string[];
   readonly value: T;
 }
@@ -14,11 +16,18 @@ export interface Match<T> {
   readonly value: T;
 }
 
-/** The next word to what can follow it. A tree, so that a long list costs no more to search than a short one. */
+/**
+ * The next word to what can follow it. A tree, so that a long list costs no more to search than a short one.
+ *
+ * The patterns stand for tens of thousands of phrases and a record uses a handful, so a branch grows when a
+ * text first reaches it. Until then it only holds what is left of each pattern that leads there.
+ */
 export interface PhraseIndex<T> {
-  next?: Map<string, PhraseIndex<T>>;
+  /** In the order given. Emptied into `next` and `end` by `grow`. */
+  rest: { readonly pattern: string; readonly value: T }[];
+  readonly next: Map<string, PhraseIndex<T>>;
   /** Set where a phrase ends. The first of several equal phrases wins. */
-  phrase?: Phrase<T>;
+  end?: { readonly value: T };
 }
 
 export function words(phrase: string): string[] {
@@ -29,31 +38,44 @@ export function words(phrase: string): string[] {
 }
 
 export function indexPhrases<T>(phrases: Iterable<Phrase<T>>): PhraseIndex<T> {
-  const index: PhraseIndex<T> = {};
-  for (const phrase of phrases) {
-    if (phrase.words.length === 0) continue;
-    let node = index;
-    for (const word of phrase.words) {
-      node.next ??= new Map();
-      let next = node.next.get(word);
-      if (next === undefined) node.next.set(word, (next = {}));
-      node = next;
+  const rest = Array.from(phrases, ({ words, value }) => ({ pattern: words.join(' '), value }));
+  return { rest, next: new Map() };
+}
+
+/** A whole first word, and what follows it. In "excuse(|s)" the word runs into a choice, so it is not whole. */
+const FIRST_WORD = /^ *([^ ({]+)(?: (.*))?$/u;
+
+/** Sorts what is left of each phrase by its next word, opening choices only as far as that takes. */
+function grow<T>(node: PhraseIndex<T>): void {
+  const take = (pattern: string, value: T): void => {
+    const [, word, rest = ''] = FIRST_WORD.exec(pattern) ?? [];
+    if (word !== undefined) {
+      let branch = node.next.get(word);
+      if (branch === undefined) node.next.set(word, (branch = { rest: [], next: new Map() }));
+      branch.rest.push({ pattern: rest, value });
+      return;
     }
-    node.phrase ??= phrase;
-  }
-  return index;
+    const options = openFirstChoice(pattern);
+    if (options === null) node.end ??= { value };
+    else for (const option of options) take(option, value);
+  };
+  for (const { pattern, value } of node.rest) take(pattern, value);
+  node.rest = [];
 }
 
 /** The longest phrase that starts at `at`. A phrase does not run on past a comma or a full stop. */
-function longestAt<T>(sentence: Sentence, at: number, index: PhraseIndex<T>): Phrase<T> | undefined {
-  let longest: Phrase<T> | undefined;
-  let node: PhraseIndex<T> | undefined = index;
-  for (let offset = 0; ; offset += 1) {
-    const token: Token | undefined = sentence[at + offset];
-    if (token === undefined || (offset > 0 && token.joiner === 'punctuation')) return longest;
-    node = node.next?.get(token.norm);
-    if (node === undefined) return longest;
-    longest = node.phrase ?? longest;
+function longestAt<T>(sentence: Sentence, at: number, index: PhraseIndex<T>): Match<T> | undefined {
+  let longest: Match<T> | undefined;
+  let node = index;
+  for (let last = at; ; last += 1) {
+    const token: Token | undefined = sentence[last];
+    if (token === undefined || (last > at && token.joiner === 'punctuation')) return longest;
+    if (node.rest.length > 0) grow(node);
+    const next = node.next.get(token.norm);
+    if (next === undefined) return longest;
+    node = next;
+    if (node.rest.length > 0) grow(node);
+    if (node.end !== undefined) longest = { first: at, last, value: node.end.value };
   }
 }
 
@@ -67,11 +89,10 @@ export function findPhrases<T>(sentence: Sentence, index: PhraseIndex<T>): Match
   const matches: Match<T>[] = [];
   for (let at = 0; at < sentence.length; at += 1) {
     if (isPupilLabel(sentence, at)) continue;
-    const phrase = longestAt(sentence, at, index);
-    if (phrase === undefined) continue;
-    const last = at + phrase.words.length - 1;
-    matches.push({ first: at, last, value: phrase.value });
-    at = last;
+    const match = longestAt(sentence, at, index);
+    if (match === undefined) continue;
+    matches.push(match);
+    at = match.last;
   }
   return matches;
 }
