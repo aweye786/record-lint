@@ -213,7 +213,6 @@ Each of these is reported although it arguably should not be.
 | Text                                                    | Cause                                                                 |
 | ------------------------------------------------------- | --------------------------------------------------------------------- |
 | `Pupil A said his dad was outside. He was defiant.`     | "He" could be the dad, so it is read as the pupil's account.          |
-| `Pupil A said his mum hit him. He was rude to staff.`   | After a hint of harm, "he" is never read as the writer's own.         |
 | `He always shouts out because of his ADHD.`             | A condition after "always" is taken as a reason for a standing fact.  |
 | `Teacher's account: Pupil A was rude.`                  | Any labelled account is left alone.                                   |
 | `Pupil A did not sit down or rudely walked off.`        | "Not" is carried across "or", though the second half happened.        |
@@ -227,7 +226,7 @@ Each of these is reported although it arguably should not be.
 | `Pupil A swore at Mr B. He was angry.`                  | "He" could be the adult, so nothing is flagged.                       |
 | `He was constantly late.`                               | Near a past-tense verb it is read as one incident.                    |
 | `Pupil A paid 1.20 for a drink.`                        | Read as a time, which silences vague-time.                            |
-| `Dad never turns up to meetings.`                        | A line about home in the present tense is read as a child's account.  |
+| `Dad never turns up to meetings.`                       | A line about home in the present tense is read as a child's account.  |
 | `Pupil A was never not rude.`                           | The nearest negator decides.                                          |
 | `Nobody is that rude.`                                  | "That" is read as in "was not that rude".                             |
 | `Jayden wanted to leave.`                               | A first name is not recognised as a pupil.                            |

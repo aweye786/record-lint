@@ -43,7 +43,7 @@ export const OWNERS = setOf('his her their own');
 
 /** Present tense: these records are written in the past, so it reads as more of the account. */
 export const PRESENT = setOf(
-  "is are isn't aren't he's she's they're hes shes theyre gets always never does doesn't thinks wants says feels",
+  "is are isn't aren't he's she's they're hes shes theyre gets always never does doesn't thinks wants says feels hates",
 );
 /** Places, people and times in a school day, which show that the writer is back in the room. */
 export const SCHOOL = setOf(

@@ -76,7 +76,8 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
       '(lapping|lapped|laps) it up',
       '(thriving on|thrives on|thrived on|feeding off|feeds off|fed off|revelling in|basking in) ' +
         '(the |all the |)(attention|audience|drama|sympathy|chaos|conflict|reaction)',
-      '(loving|loved|loves|enjoying|enjoyed) (every minute|every second|every moment) of it',
+      // "Loved every minute of it" is what people write after a trip.
+      '(loving|enjoying) (every minute|every second|every moment) of it',
       '(playing|played|plays) (up |)to the (gallery|crowd|cameras|camera|audience)',
       '(playing|played|plays|play) up (to|for|in front of) (|{his} |the )(audience|class|friends|mates|peers|others|boys|girls|lads|group|rest)',
       '(playing|played|plays|play) up (to|for) {him}',
@@ -90,9 +91,9 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'motive',
     suggestion: 'Say what the pupil did or said, who was there and what they did in response.',
     literalBefore: LESSONS,
-    literalNear: ['work', 'picture', 'model', 'project', 'medal', 'certificate'],
-    literalAfter: ['chance', 'opportunity', 'band', 'orchestra', 'choir'],
-    literalEarlier: ['cow', 'goat', 'farm'],
+    literalNear: list('work picture model project medal certificate film filming scene circle play'),
+    literalAfter: list('chance opportunity band orchestra choir kitten cat dog puppy lamb'),
+    literalEarlier: ['cow', 'goat', 'farm', 'climbing', 'trip'],
     followsObject: true,
   },
   {
@@ -110,7 +111,7 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
         'intervention screening call calls asked asks ask waiting plan prompt prompts prompted rang rings pressed ' +
         'watched checked monitored',
     ),
-    literalEarlier: ['hand up', 'arm up'],
+    literalEarlier: ['hand up', 'arm up', 'call button', 'buzzer', 'bleeding', 'joke', 'jokes'],
     followsObject: true,
   },
   // Guesses at why.
@@ -164,9 +165,12 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'motive',
     suggestion:
       'Say what was done and said, and what you saw or heard that made you think this was the reason.',
-    literalNear: DRAMA.concat('puddle', 'puddles', 'ice', 'traffic', 'crime', 'murder'),
+    literalNear: DRAMA.concat(
+      list('puddle puddles ice traffic crime murder crowds noise motion debate tug cube charades first'),
+    ),
     // "Wanted to annoy Pupil B" is reported by mind-reading.
-    literalAfter: list('want wants wanted try tries tried trying'),
+    // "Asked to get out of PE because of his asthma" is a request.
+    literalAfter: list('want wants wanted try tries tried trying asked asks needed needs allowed pass'),
     followsObject: true,
   },
   {
@@ -184,12 +188,14 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
       '(shit stirring|shit stirrer|is a stirrer|such a stirrer)',
       '(taking|took|takes) it out on',
       '(taking|took|takes) (the piss|the mick|the mickey|the micky|liberties|advantage of {him})',
-      '(sucking up|crawling|creeping) to {him}',
+      '(sucking up|creeping) to {him}',
       '(round|around) {his} little finger',
     ],
     kind: 'motive',
     suggestion: 'Say what was said or done, to whom, and how many times.',
-    literalNear: ['support', 'intervention', 'help', 'questions'],
+    literalNear: list('support intervention help questions extra phonics ball migraine sneeze seizure'),
+    literalAfter: list('light lights noise smell flashing'),
+    literalEarlier: list('thread string tape bandage plaster ring elastic wool template'),
   },
   // Not caring, not trying.
   {
@@ -220,6 +226,7 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     suggestion: 'Say what the pupil was asked to do or say, and what they did or said in reply.',
     literalNear: [
       ...FOOD,
+      ...list('side left arm eat surgery breathing inhaler spacer ipad tap pitch marked buying'),
       'payment',
       'rate',
       'rates',
@@ -232,6 +239,8 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
       'cold',
       'pain',
     ],
+    literalAfter: list('machine camera tap we i word'),
+    literalEarlier: list('macbeth character spelling poem scene'),
   },
   {
     patterns: [
@@ -249,7 +258,7 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     suggestion: 'Say when you spoke or wrote to them, what you asked, and what they said or did.',
     onlyAfter: PARENTS,
     literalNear: list(
-      'bladder bowels bowel arm arms leg legs times traffic contact limbs movements muscles hand hands tics bleeding bike',
+      'work birthday physio doctor nurse bladder bowels bowel arm arms leg legs times traffic contact limbs movements muscles hand hands tics bleeding bike',
     ),
   },
   {
@@ -263,7 +272,14 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'character',
     suggestion: 'Say what this person said or did, in their own words where you can.',
     literalBefore: list(
-      'stop halt end thoughts thinking change midfielder player line wall role joe environment',
+      'stop halt end thoughts thinking change midfielder player line wall role joe environment position throw throws ' +
+        'shot shots stance half morning day weather number numbers noise',
+    ),
+    // A steep hill is demanding, and a mix can be sloppy.
+    literalNear: list('goal pool lifeguard hearing loop signal picnic netball judo water'),
+    literalAfter: list(
+      'walk climb hike hill route run course unit text mix dough playdough paint playground path ground grass pi noise ' +
+        'bell signal crutches swam bus goalkeeper',
     ),
   },
   // Compared with something insulting.
@@ -279,8 +295,9 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'character',
     suggestion:
       'Say what they were doing, such as "running between the tables", without comparing them to anything.',
+    literalBefore: ['do', 'does'],
     literalAfter: PRETENDING,
-    literalNear: DRAMA,
+    literalNear: DRAMA.concat(list('circus show story game workshop')),
   },
   {
     patterns: [
@@ -295,6 +312,8 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     ],
     kind: 'character',
     suggestion: 'Describe what this person did or said this time, and leave out what others like them do.',
+    literalBefore: list('seat table group'),
+    literalNear: list('spelling play instruction instructions sentence line'),
   },
   // What somebody "is".
   {
@@ -322,7 +341,7 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'character',
     suggestion: 'Describe the particular thing done or said on this occasion.',
     literalBefore: list('of control to attack'),
-    literalAfter: list('jug bottle cup bag box tank bin bucket feet'),
+    literalAfter: list('jug bottle cup bag box tank bin bucket feet shoe shoes sock socks sink toilet nose'),
     literalNear: DRAMA,
   },
   {
@@ -348,9 +367,17 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'character',
     suggestion: 'Describe what was said or done this time, and let the reader judge.',
     literalBefore: list('garlic flowers animals birds goose strawberries grass weight driving driver'),
-    literalNear: list('weight swallowing standing walking speech'),
-    literalAfter: list('feel feels felt feeling himself herself themselves'),
-    literalEarlier: MOVING_THINGS,
+    // What the body cannot do is not a judgement: "incapable of holding a pencil".
+    literalNear: list(
+      'weight swallowing standing walking speech holding gripping writing eating chewing moving lifting judge allergy ' +
+        'stairs pain laughter laughing skis slope hill puppet',
+    ),
+    literalAfter: list(
+      'feel feels felt feeling himself herself themselves arm leg hand foot scissors laptop ipad computer pen pencil ' +
+        'glue printer hair clothes puppet asthma sugar sugars diabetes eczema epilepsy bleeding nosebleed ' +
+        'laughter crying shaking',
+    ),
+    literalEarlier: [...MOVING_THINGS, 'footing', 'balance', 'skidded', 'slipped'],
   },
   // Moods, tempers and rows.
   {
@@ -374,8 +401,6 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
       '(shouting|shouted) (the odds|{his} mouth off)',
       '(running|ran|runs) {his} mouth',
       '(gobbing off|gobbed off|effing and blinding|effing and jeffing)',
-      '(went|going|goes) into one',
-      '(swanning|swanned|strutting|strutted|prancing|pranced|swaggering|swaggered|waltzed|sauntered) (about|around|off|in|out|past|up|over|down|into|through)',
       '(pratting|larking|arsing|faffing|dossing|farting) (|about|around)',
       '(skiving|lurking|skulking|gloating|gloated|bragging|bragged|boasting|boasted|pestering|pestered|badgering|badgered|hassling|hassled)',
       'playing silly (beggars|buggers|games)',
@@ -399,9 +424,36 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'loaded',
     suggestion: 'List what was seen and heard, what set it off if you saw that, and how long it lasted.',
     literalBefore: list('chart book card health maths arithmetic counselling support'),
-    literalNear: list('box shoebox film drama paint camel bridge'),
-    literalAfter: [...WEATHER, 'puppy', 'dog'],
+    // Pestered for photos by a stranger is something to record as it is.
+    literalNear: list(
+      'box shoebox film drama paint camel bridge tap puppets change nativity chocolate ' +
+        'gingerbread stranger strangers man men older adult photos pictures money online wasps',
+    ),
+    // So is a man who was lurking by the fence.
+    literalAfter: [
+      ...WEATHER,
+      ...list(
+        'puppy dog swan horse man men stranger strangers woman adult adults person someone people youths pipe roadworks ' +
+          'tree bus alarm cut word',
+      ),
+    ],
     literalEarlier: WEATHER,
+  },
+  {
+    patterns: ['(went|going|goes) into one'],
+    kind: 'loaded',
+    suggestion: 'List what was seen and heard, what set it off if you saw that, and how long it lasted.',
+    // "Went into one of the cubicles".
+    literalBefore: list('of to classroom room cubicle group'),
+  },
+  {
+    patterns: [
+      '(swanning|swanned|strutting|strutted|prancing|pranced|swaggering|swaggered|waltzed|sauntered) (about|around|off|in|out|past|up|over|down|into|through)',
+    ],
+    kind: 'loaded',
+    suggestion: 'Say how they moved, such as "walked slowly to the door", and anything they said or did.',
+    literalNear: DRAMA.concat(list('stage hall ballroom dance warm')),
+    literalAfter: ['swan', 'horse', 'pony'],
   },
   {
     // The word on its own, so that any description of the excuse is covered.
@@ -460,7 +512,9 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     kind: 'loaded',
     suggestion: 'Say what happened on this occasion. If it has happened before, give the dates.',
     literalBefore: list('word words rhyme rhymes poem poems verse note'),
-    literalAfter: list('feels felt feel'),
+    literalNear: list('medal award certificate prize exam play prop costume'),
+    literalAfter: list('feels felt feel pain noise heat cold smell light'),
+    literalEarlier: list('award medal certificate prize exam'),
   },
   // Sizing somebody up.
   {
@@ -485,7 +539,8 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     ],
     kind: 'character',
     suggestion: 'Describe what was said or done this time, and leave the reader to judge.',
-    literalBefore: ['column', 'eye', 'susan', 'bones', 'river'],
+    literalBefore: list('column eye susan bones river preview peek'),
+    literalNear: ['set'],
   },
   {
     patterns: [
@@ -506,7 +561,10 @@ export const JUDGEMENT_PATTERNS: readonly JudgementPattern[] = [
     ],
     kind: 'motive',
     suggestion: 'Say what was said or done, so that the reader can see why you thought so.',
-    literalAfter: ['lsa', 'ta', 'cover', 'supervisor'],
+    literalNear: list('duty relay register scribe independently unaided show assembly talent concert stage'),
+    literalAfter: list(
+      'lsa ta cover supervisor teacher prefect asked needed collapsed fainted bled nosebleed',
+    ),
   },
   {
     // "Left at 3:15 as usual" is a routine.

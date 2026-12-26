@@ -337,7 +337,7 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     literalBefore: ['histories'],
     literalNear: (
       'cut graze grazed bump bruise fall scratch scrape cough cold shock burn gash injury knock bang mark rash ' +
-      'sting splinter headache nosebleed smell taste weather bug wound swelling'
+      'sting splinter headache nosebleed smell taste weather bug wound swelling accident news'
     ).split(' '),
     literalAfter: [
       ...[
@@ -352,6 +352,8 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
         'traffic',
         'journey',
         'food',
+        'curry',
+        'medicine',
         'cut',
         'graze',
         'bruise',
@@ -490,12 +492,18 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     suggestion:
       'Describe the action. If you think it was meant, say what you saw or heard that made you think so.',
     followsObject: true,
+    // The teacher's "deliberate mistake" on the board.
+    literalBefore: ['mistake', 'mistakes', 'practice', 'breath', 'breaths'],
     // "Deliberate self-harm" is a clinical term.
     literalNear: ['self', 'self-harm', 'self-harmed', 'overdose'],
   },
   {
     forms: ['for no reason', 'for no apparent reason', 'for no obvious reason', 'unprovoked'],
     kind: 'motive',
+    // Something that happens to a body has a cause and no motive.
+    literalAfter: 'collapsed fainted bled bleeding nosebleed fell breathing vomited shaking twitching'.split(
+      ' ',
+    ),
     followsObject: true,
     suggestion: 'Say what happened immediately before, or that you did not see what happened before.',
   },
@@ -611,9 +619,19 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
     literalBefore: ['headache', 'toothache', 'temperature', 'fever', 'thirst'],
   },
   {
+    // "Clumsy because of his dyspraxia" says why.
+    forms: ['clumsy'],
+    kind: 'character',
+    suggestion: 'Describe what was said or done this time.',
+    literalBefore: ['with', 'after'],
+    literalNear: ['because', 'due', 'part', 'dyspraxia'],
+    literalAfter: ['tripped', 'fell', 'fall', 'stumbled', 'mr', 'hand', 'hands'],
+  },
+  {
     forms: ['lashed out', 'lashing out', 'lashes out'],
     kind: 'loaded',
     suggestion: 'Say what they did, such as "hit" or "kicked", who or what it touched, and how many times.',
+    literalNear: ['seizure', 'seizures', 'fit', 'sleep', 'tic', 'tics', 'anaesthetic'],
   },
   {
     forms: [
@@ -747,7 +765,7 @@ export const JUDGEMENT_WORDS: readonly JudgementEntry[] = [
       ...["can't be trusted", 'cant be trusted', 'cannot be trusted', "wasn't sorry", 'wasnt sorry'],
       ...['was not sorry', "isn't sorry", 'isnt sorry', 'gives as good as', 'gave as good as'],
       ...["couldn't have cared less", 'couldnt have cared less', 'could not have cared less'],
-      ...['typical behaviour', 'grumpy', 'clumsy', 'whingeing', 'whinging', 'neurotic', 'toughen up'],
+      ...['typical behaviour', 'grumpy', 'whingeing', 'whinging', 'neurotic', 'toughen up'],
       ...[
         'unpleasant to',
         'over nothing',

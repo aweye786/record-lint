@@ -33,6 +33,7 @@ const MORE_SAYING = setOf(
     'yelled screamed commented remarked raised alleging thinks reckons apparently allegedly heard overheard ' +
     'dictated told responded responds suggested suggests expressed declared announced added remembered remembers',
 );
+const CALLING_OUT = setOf('shouting screaming yelling muttering mumbling whispering sobbing repeating');
 const MORE_TELLING = setOf('tld tole');
 /** "They feel the school does not care": an opinion that is openly theirs. */
 const HOLDING = setOf('feel feels think believe believes write');
@@ -95,6 +96,8 @@ function isReporting(sentence: Sentence, at: number): boolean {
   if (RECORDING.has(word)) return has(sentence.slice(Math.max(0, at - 6), at), WISHING);
   if (word === 'passed') return norm(sentence, at + 1) === 'on' && norm(sentence, at + 2) === 'that';
   if (NOT_TELLING.has(word)) return false;
+  // "Was shouting that he hates school", but not "was shouting and he was rude".
+  if (CALLING_OUT.has(word)) return norm(sentence, at + 1) === 'that';
   const isVerb = SAYING.has(word) || TELLING.has(word) || MORE_SAYING.has(word) || MORE_TELLING.has(word);
   return isVerb || HOLDING.has(word) || CLAIMING.has(word) || isOtherSource(sentence, at);
 }
@@ -122,7 +125,11 @@ const TELLER_UNKNOWN: Person = { kind: 'other', length: 0, name: '' };
 /** Who says what the verb at `verb` reports: the nearest person before it who is not spoken to. */
 function tellerOf(sentence: Sentence, verb: number): Person | null {
   if (
-    (PASSIVES.has(norm(sentence, verb - 1)) && !RECORDING.has(norm(sentence, verb))) ||
+    (PASSIVES.has(norm(sentence, verb - 1)) &&
+      !RECORDING.has(norm(sentence, verb)) &&
+      // "Pupil A was telling me that".
+      !/^(?:telling|saying|talking|explaining)$/.test(norm(sentence, verb)) &&
+      !CALLING_OUT.has(norm(sentence, verb))) ||
     (verb === 0 && (norm(sentence, 1) === 'by' || norm(sentence, 3) === 'by'))
   ) {
     const next = norm(sentence, verb + 1);
@@ -194,6 +201,8 @@ export interface Opening {
   readonly teller: Person;
   readonly loose?: boolean;
   readonly verbatim?: boolean;
+  /** The writer asked for it: "I asked what happened." */
+  readonly asked?: boolean;
 }
 
 /** "The office were rude to her, she says, and nobody rings". */
@@ -266,10 +275,24 @@ function isCall(sentence: Sentence, verb: number): boolean {
 const SOMETHING_TOLD =
   /^(?:(?:told|tells) (?:me|us|staff)|came out|(?:showed|show|read) me|(?:talked|talks|talking|spoke|opened|mentioned) (?:about|up))$/;
 
-/** "Began to talk", "it came from her cousin that". */
+/** "Began to talk", "asked if she could tell me something", "it came from her cousin that". */
 function startsToTalk(sentence: Sentence, verb: number): boolean {
   const phrase = [-2, -1, 0, 1].map((step) => norm(sentence, verb + step)).join(' ');
-  return /^(?:began|started) \S+ talk|^\S* it came from/.test(phrase);
+  return /^(?:began|started) \S+ talk|^(?:asked|wanted|needed) to (?:talk|speak|tell) (?:to|with|me|us|staff|someone)$|^\S+ could (?:talk|speak|tell) (?:to|me|us|someone)$|^\S* it came from/.test(
+    phrase,
+  );
+}
+
+const QUESTION =
+  /(?:^| )(?:why|what (?:had )?happened|what was (?:wrong|the matter|up)|what the matter was|what (?:had )?(?:gone|went) on)$/;
+
+/** "I asked Pupil A what happened.": the answer may follow with nothing to show that it is one. */
+export function askedIn(sentence: Sentence): Opening | null {
+  const verb = sentence.findIndex(({ norm: word }) => word === 'asked');
+  if (verb === -1 || (verb > 0 && !isWriterAt(sentence, verb - 1))) return null;
+  const end = sentence.slice(-5).map(({ norm: word }) => word);
+  if (!QUESTION.test(end.join(' '))) return null;
+  return { from: -1, teller: personAt(sentence, verb + 1) ?? TELLER_UNKNOWN, asked: true };
 }
 
 /** "Pupil A told me about the weekend", "she said yes": something may follow. */
@@ -383,11 +406,17 @@ function labelEnd(sentence: Sentence, end: number): number {
       const isTaken =
         (at < 4 && namesSource(sentence, at + 1, end === -1 ? sentence.length : end)) ||
         isTakenFrom(sentence.slice(Math.max(0, at - 4), at)) ||
-        (word === 'witness' && at === 0) ||
+        (/^(?:witness|reflection)$/.test(word) && at === 0) ||
+        // "Note found in Pupil A's bag."
+        (word === 'note' && /^(?:found|left|written|handed)$/.test(norm(sentence, at + 1))) ||
         // "The twins gave the same story:"
         sentence.slice(Math.max(1, at - 3), at).some((token) => token.norm === 'gave');
       if (!isOwned && !isTaken) continue;
       if (isOwned && [1, 2, 3, 4].some((step) => norm(sentence, at - step) === 'in')) return at + 1;
+      // "From the cover teacher's note, he was", "the cover teacher's note reads he was".
+      if (isOwned && isPause(sentence, at + 1) && isTakenFrom(sentence.slice(Math.max(0, at - 4), at)))
+        return at + 1;
+      if (isOwned && norm(sentence, at + 1) === 'reads') return at + 2;
       // "Pupil A's account of the walk home was that", "her account was as follows".
       for (let that = at + 2; that < at + REACH; that += 1) {
         // "Her words were he is a bully".
