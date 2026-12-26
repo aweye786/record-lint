@@ -154,6 +154,9 @@ followed by a combining accent is two. Some editors count columns differently.
   is not the writer, "Dad on the phone, he ..." and "Statement from ...:". An account then runs on into the next sentences
   until something shows that the writer is back: "I", a logging note, the teller named again, or a place or time in the
   school day. After a hint of harm, "he" and "she" alone are never enough.
+- **Self-harm and abuse** (`src/rules/harm.ts`): the three wording rules leave the words around such a phrase alone,
+  wherever it stands. Only wording that waves it away, such as "for attention", is still reported. This finds wording. It
+  does not detect risk, and nothing in the page or this library should be read as saying that it does.
 - **Facts** (`judgement-word`, `absolute-language`): a word that belongs to a plan, a scale, a symptom, an animal, a story
   or a part in a play is left alone. So is "always" or "never" with a health, disability or faith reason, an aid, a
   supporting adult or a routine.
@@ -179,7 +182,7 @@ write-ups, many with an account that carries on over several sentences.
 | The writer's opinion found right after an account | 27 of 60            | 30 of 60     |
 
 On the first set of 160, the version before had wrongly marked 4 accounts of 40. The second set showed that this was too
-kind to it. Most of the mistakes on both sets have since been fixed, so neither can measure anything any more. The
+kind to it. Most of the mistakes on both sets were fixed after scoring, before this version was published, so neither can measure anything any more. The
 sentences are invented and labelled by the agent that wrote them. They do not show how the rules do on real records.
 
 ## Why there is no hearsay-unmarked rule

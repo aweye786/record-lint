@@ -277,6 +277,8 @@ const SOMETHING_TOLD =
 
 /** "Began to talk", "asked if she could tell me something", "it came from her cousin that". */
 function startsToTalk(sentence: Sentence, verb: number): boolean {
+  // Checked first, because it is quick and almost always false.
+  if (!/^(?:talk|speak|tell|came)$/.test(norm(sentence, verb))) return false;
   const phrase = [-2, -1, 0, 1].map((step) => norm(sentence, verb + step)).join(' ');
   return /^(?:began|started) \S+ talk|^(?:asked|wanted|needed) to (?:talk|speak|tell) (?:to|with|me|us|staff|someone)$|^\S+ could (?:talk|speak|tell) (?:to|me|us|someone)$|^\S* it came from/.test(
     phrase,

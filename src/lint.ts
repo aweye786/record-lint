@@ -85,7 +85,7 @@ export function lint(text: string, options: LintOptions = {}): Diagnostic[] {
     }
   }
 
-  found.sort((a, b) => a.start - b.start || a.end - b.end || a.ruleId.localeCompare(b.ruleId, 'en'));
+  found.sort((a, b) => a.start - b.start || a.end - b.end || (a.ruleId < b.ruleId ? -1 : 1));
   const positionAt = createPositionResolver(text);
 
   return found.map(({ ruleId, severity, message, suggestion, start, end }) => ({
